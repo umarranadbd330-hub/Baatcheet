@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BaatCheet</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f7f6;--card:#fff;--fg:#10211f;--acc:#0b7a6e;--on:#fff;--line:#d5e3e0}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1716;--card:#182523;--fg:#e8f2f0;--acc:#3cc4b2;--on:#06211d;--line:#2a3d3a}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:16px}
+h1{color:var(--acc);margin:0 0 8px}
+section,#list,#msgs{display:flex;flex-direction:column;gap:10px}
+[hidden]{display:none!important}
+input,select,button{font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);min-width:0}
+.p{background:var(--acc);color:var(--on);font-weight:600}
+.row{display:flex;gap:8px;align-items:center}
+.grow{flex:1;min-width:0}
+.m{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;max-width:85%;align-self:flex-start;overflow-wrap:anywhere}
+.m.me{align-self:flex-end;border-color:var(--acc)}
+#note{min-height:24px;margin:8px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>BaatCheet</h1>
+<p id="note" role="status"></p>
+<section id="auth" hidden>
+  <input id="email" type="email" placeholder="Email" aria-label="Email">
+  <input id="pass" type="password" placeholder="Password (kam se kam 6)" aria-label="Password">
+  <button class="p" id="login">Login</button>
+  <button id="signup">Naya account banayein</button>
+</section>
+<section id="setup" hidden>
+  <input id="name" maxlength="40" placeholder="Aapka naam" aria-label="Aapka naam">
+  <select id="knows" aria-label="Bhasha"><option value="hi">Hindi aati hai, English seekhni hai</option><option value="en">I know English, learning Hindi</option></select>
+  <label class="row"><input type="checkbox" id="adult"> Meri umar 18 saal ya zyada hai</label>
+  <button class="p" id="save">Profile banayein</button>
+</section>
+<section id="home" hidden>
+  <div class="row"><strong class="grow">Saathi</strong><button id="refresh">Taaza karein</button><button id="logout">Logout</button></div>
+  <div id="list"></div>
+</section>
+<section id="chat" hidden>
+  <div class="row"><button id="back" aria-label="Wapas">←</button><strong class="grow" id="who"></strong><button id="report">Report</button><button id="block">Block</button></div>
+  <div id="msgs"></div>
+  <form id="form" class="row"><input id="text" class="grow" maxlength="1000" placeholder="Message" aria-label="Message"><button class="p">Bhejein</button></form>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
+<script>
+const db = supabase.createClient("https://rzezstkxyqklswmpiuxw.supabase.co", "sb_publishable_rQgpnH-ilNwSEdqPf73egw_PIyPnDJc");
+const $ = id => document.getElementById(id);
+let me, other, seen = new Set(), channel;
+const note = t => $("note").textContent = t || "";
+const show = id => ["auth","setup","home","chat"].forEach(s => $(s).hidden = s !== id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
+const check = r => { if (r.error) { note("Gadbad: " + r.error.message); throw r.error; } return r.data; };
+
+async function start() {
+  const { data } = await db.auth.getSession();
+  me = data.session && data.session.user.id;
+  if (!me) return show("auth");
+  const mine = check(await db.from("profiles").select("id").eq("id", me));
+  if (!mine.length) return show("setup");
+  listen(); home();
+}
+function listen() {
+  if (channel) return;
+  channel = db.channel("live")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, p => { if (!$("chat").hidden) draw(p.new); })
+    .on("postgres_changes", { event: "*", schema: "public", table: "requests" }, () => { if (!$("home").hidden) home(); })
+    .subscribe();
+}
+let turn = 0;
+async function home() {
+  show("home");
+  const n = ++turn;
+  const people = check(await db.from("profiles").select("id,name,knows").neq("id", me).limit(100));
+  const reqs = check(await db.from("requests").select("*"));
+  if (n !== turn) return;
+  $("list").textContent = "";
+  if (!people.length) $("list").append(el("p", "Abhi koi aur nahi hai. Kisi ko link bhejiye."));
+  people.forEach(p => {
+    const r = reqs.find(q => q.from_id === p.id || q.to_id === p.id);
+    const row = el("div", "", "row"), btn = el("button", "", "p");
+    row.append(el("span", p.name + (p.knows === "hi" ? " (Hindi)" : " (English)"), "grow"), btn);
+    if (!r) {
+      btn.textContent = "Request bhejein";
+      btn.onclick = async () => { btn.disabled = true; check(await db.from("requests").insert({ from_id: me, to_id: p.id })); home(); };
+    } else if (r.status === "accepted") {
+      btn.textContent = "Chat"; btn.onclick = () => open(p);
+    } else if (r.to_id === me) {
+      btn.textContent = "Accept";
+      btn.onclick = async () => { check(await db.from("requests").update({ status: "accepted" }).eq("from_id", p.id).eq("to_id", me)); home(); };
+    } else { btn.textContent = "Intezaar"; btn.disabled = true; }
+    $("list").append(row);
+  });
+}
+function draw(m) {
+  const pair = (m.sender === me && m.receiver === other) || (m.sender === other && m.receiver === me);
+  if (!pair || seen.has(m.id)) return;
+  seen.add(m.id);
+  const d = el("div", m.body, m.sender === me ? "m me" : "m");
+  $("msgs").append(d); d.scrollIntoView({ block: "nearest" });
+}
+async function open(p) {
+  other = p.id; seen = new Set(); note("");
+  $("who").textContent = p.name; $("msgs").textContent = ""; show("chat");
+  const msgs = check(await db.from("messages").select("*")
+    .or(`and(sender.eq.${me},receiver.eq.${p.id}),and(sender.eq.${p.id},receiver.eq.${me})`)
+    .order("id", { ascending: false }).limit(200));
+  msgs.reverse().forEach(draw);
+}
+
+$("signup").onclick = async () => {
+  note("Ruko...");
+  const d = check(await db.auth.signUp({ email: $("email").value.trim(), password: $("pass").value }));
+  if (!d.session) return note("Email par confirm link dekhiye.");
+  note(""); start();
+};
+$("login").onclick = async () => {
+  note("Ruko...");
+  check(await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pass").value }));
+  note(""); start();
+};
+$("save").onclick = async () => {
+  if (!$("name").value.trim() || !$("adult").checked) return note("Naam likhiye aur 18+ par tick kijiye.");
+  check(await db.from("profiles").insert({ id: me, name: $("name").value.trim(), knows: $("knows").value, adult: true }));
+  note(""); start();
+};
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const body = $("text").value.trim();
+  if (!body) return;
+  const d = check(await db.from("messages").insert({ sender: me, receiver: other, body }).select().single());
+  $("text").value = ""; draw(d);
+};
+$("back").onclick = home;
+$("refresh").onclick = home;
+$("logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
+$("block").onclick = async () => { check(await db.from("blocks").insert({ blocker: me, blocked: other })); note("Block ho gaya."); home(); };
+let armed = false;
+$("report").onclick = async () => {
+  if (!armed) { armed = true; $("report").textContent = "Pakka?"; return; }
+  armed = false; $("report").textContent = "Report";
+  check(await db.from("reports").insert({ reporter: me, reported: other, reason: "Chat se report" }));
+  note("Report bhej di gayi.");
+};
+start();
+</script>
+</body>
+</html>
