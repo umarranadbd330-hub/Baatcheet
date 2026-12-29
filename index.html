@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BaatCheet</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0b7a6e">
 <style>
 :root{color-scheme:light dark;--bg:#f3f7f6;--card:#fff;--fg:#10211f;--acc:#0b7a6e;--on:#fff;--line:#d5e3e0}
 @media (prefers-color-scheme:dark){:root{--bg:#0e1716;--card:#182523;--fg:#e8f2f0;--acc:#3cc4b2;--on:#06211d;--line:#2a3d3a}}
@@ -19,33 +22,51 @@ input,select,button{font:inherit;padding:11px 12px;border-radius:10px;border:1px
 .m{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;max-width:85%;align-self:flex-start;overflow-wrap:anywhere}
 .m.me{align-self:flex-end;border-color:var(--acc)}
 #note{min-height:24px;margin:8px 0}
+header{display:flex;align-items:center;gap:10px}header img{width:40px;height:40px;border-radius:12px}header h1{margin:0}
+button{cursor:pointer;min-height:46px}button:disabled{opacity:.6}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px}
+.av{width:46px;height:46px;border-radius:50%;background:var(--acc);color:var(--on);display:grid;place-items:center;font-weight:700;object-fit:cover;flex:none}
+#msgs{max-height:58vh;overflow-y:auto;padding:4px 0;margin:8px 0}
+audio{max-width:100%;width:230px}
+details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
 </style>
 </head>
 <body>
 <main>
-<h1>BaatCheet</h1>
+<header><img src="icon-192.png" alt=""><h1>BaatCheet</h1></header>
 <p id="note" role="status"></p>
 <section id="auth" hidden>
   <input id="email" type="email" placeholder="Email" aria-label="Email">
   <input id="pass" type="password" placeholder="Password (kam se kam 6)" aria-label="Password">
   <button class="p" id="login">Login</button>
   <button id="signup">Naya account banayein</button>
+  <small>Password yaad rakhiye. Abhi "password bhool gaye" ki suvidha nahi hai.</small>
 </section>
 <section id="setup" hidden>
   <input id="name" maxlength="40" placeholder="Aapka naam" aria-label="Aapka naam">
   <select id="knows" aria-label="Bhasha"><option value="hi">Hindi aati hai, English seekhni hai</option><option value="en">I know English, learning Hindi</option></select>
   <label class="row"><input type="checkbox" id="adult"> Meri umar 18 saal ya zyada hai</label>
   <button class="p" id="save">Profile banayein</button>
+  <small>Profile banakar aap neeche likhe niyam maante hain.</small>
 </section>
 <section id="home" hidden>
   <div class="row"><strong class="grow">Saathi</strong><button id="refresh">Taaza karein</button><button id="logout">Logout</button></div>
   <div id="list"></div>
+  <details class="card"><summary>Meri profile aur settings</summary>
+    <p><label>Photo badlein<br><input type="file" id="photo" accept="image/*"></label></p>
+    <div class="row"><input id="newpass" class="grow" type="password" placeholder="Naya password" aria-label="Naya password"><button id="changepass">Badlein</button></div>
+    <p><button id="del" class="danger">Account delete karein</button></p>
+  </details>
 </section>
 <section id="chat" hidden>
   <div class="row"><button id="back" aria-label="Wapas">←</button><strong class="grow" id="who"></strong><button id="report">Report</button><button id="block">Block</button></div>
   <div id="msgs"></div>
-  <form id="form" class="row"><input id="text" class="grow" maxlength="1000" placeholder="Message" aria-label="Message"><button class="p">Bhejein</button></form>
+  <form id="form" class="row"><input id="text" class="grow" maxlength="1000" placeholder="Message" aria-label="Message"><button type="button" id="mic" aria-label="Voice message">🎤</button><button class="p">Bhejein</button></form>
 </section>
+<details class="card"><summary>Niyam aur privacy</summary>
+<p>Sirf 18 saal ya zyada. Gaali, ashleel baat, dhamki aur thagi mana hai. Paise, OTP ya password kisi ko na dein.</p>
+<p>Hum aapka email, naam, bhasha, photo, message aur voice message Supabase par rakhte hain, taaki app chale. Naam aur photo login kiye hue users ko dikhte hain. App chalane wala database mein message dekh sakta hai. "Account delete" se aapka data hata diya jaata hai.</p>
+</details>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
 <script>
@@ -65,10 +86,22 @@ async function start() {
   if (!mine.length) return show("setup");
   listen(); home();
 }
+async function signed(bucket, path) {
+  const r = await db.storage.from(bucket).createSignedUrl(path, 3600);
+  return r.data && r.data.signedUrl;
+}
+function avatar(p) {
+  const a = el("span", p.name.slice(0, 1).toUpperCase(), "av");
+  if (p.photo) signed("avatars", p.photo).then(u => { if (!u) return; const i = document.createElement("img"); i.className = "av"; i.alt = ""; i.src = u; a.replaceWith(i); });
+  return a;
+}
 function listen() {
   if (channel) return;
   channel = db.channel("live")
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, p => { if (!$("chat").hidden) draw(p.new); })
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, p => {
+      if (!$("chat").hidden && p.new.sender === other) draw(p.new);
+      else if (p.new.receiver === me) { note("🔔 Naya message aaya hai"); if (navigator.vibrate) navigator.vibrate(200); }
+    })
     .on("postgres_changes", { event: "*", schema: "public", table: "requests" }, () => { if (!$("home").hidden) home(); })
     .subscribe();
 }
@@ -76,15 +109,15 @@ let turn = 0;
 async function home() {
   show("home");
   const n = ++turn;
-  const people = check(await db.from("profiles").select("id,name,knows").neq("id", me).limit(100));
+  const people = check(await db.from("profiles").select("id,name,knows,photo").neq("id", me).limit(100));
   const reqs = check(await db.from("requests").select("*"));
   if (n !== turn) return;
   $("list").textContent = "";
   if (!people.length) $("list").append(el("p", "Abhi koi aur nahi hai. Kisi ko link bhejiye."));
   people.forEach(p => {
     const r = reqs.find(q => q.from_id === p.id || q.to_id === p.id);
-    const row = el("div", "", "row"), btn = el("button", "", "p");
-    row.append(el("span", p.name + (p.knows === "hi" ? " (Hindi)" : " (English)"), "grow"), btn);
+    const row = el("div", "", "row card"), btn = el("button", "", "p");
+    row.append(avatar(p), el("span", p.name + (p.knows === "hi" ? " (Hindi)" : " (English)"), "grow"), btn);
     if (!r) {
       btn.textContent = "Request bhejein";
       btn.onclick = async () => { btn.disabled = true; check(await db.from("requests").insert({ from_id: me, to_id: p.id })); home(); };
@@ -102,7 +135,12 @@ function draw(m) {
   if (!pair || seen.has(m.id)) return;
   seen.add(m.id);
   const d = el("div", m.body, m.sender === me ? "m me" : "m");
-  $("msgs").append(d); d.scrollIntoView({ block: "nearest" });
+  if (m.audio_path) {
+    const a = document.createElement("audio"); a.controls = true;
+    d.append(document.createElement("br"), a);
+    signed("voice", m.audio_path).then(u => { if (u) a.src = u; });
+  }
+  $("msgs").append(d); $("msgs").scrollTop = $("msgs").scrollHeight;
 }
 async function open(p) {
   other = p.id; seen = new Set(); note("");
@@ -147,6 +185,65 @@ $("report").onclick = async () => {
   check(await db.from("reports").insert({ reporter: me, reported: other, reason: "Chat se report" }));
   note("Report bhej di gayi.");
 };
+let rec, timer;
+function stopRec() { if (rec && rec.state === "recording") rec.stop(); }
+$("mic").onclick = async () => {
+  if (rec && rec.state === "recording") return stopRec();
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { return note("Mic ki ijazat dijiye."); }
+  const to = other, chunks = [];
+  rec = new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
+  rec.ondataavailable = e => chunks.push(e.data);
+  rec.onstop = async () => {
+    clearTimeout(timer); stream.getTracks().forEach(t => t.stop()); $("mic").textContent = "🎤";
+    const type = rec.mimeType.split(";")[0] || "audio/webm";
+    const path = me + "/" + crypto.randomUUID();
+    note("Voice bhej rahe hain...");
+    check(await db.storage.from("voice").upload(path, new Blob(chunks, { type }), { contentType: type }));
+    const d = check(await db.from("messages").insert({ sender: me, receiver: to, body: "🎤 Voice message", audio_path: path }).select().single());
+    note(""); draw(d);
+  };
+  rec.start(); $("mic").textContent = "⏹"; note("Bol sakte hain. Rokne ke liye ⏹ dabaiye (60 second tak).");
+  timer = setTimeout(stopRec, 60000);
+};
+$("photo").onchange = async () => {
+  const file = $("photo").files[0];
+  if (!file) return;
+  note("Photo lag rahi hai...");
+  const img = await createImageBitmap(file), side = Math.min(img.width, img.height);
+  const c = document.createElement("canvas"); c.width = c.height = 320;
+  c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 320, 320);
+  const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.8));
+  const old = check(await db.from("profiles").select("photo").eq("id", me))[0];
+  const path = me + "/" + crypto.randomUUID() + ".jpg";
+  check(await db.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg" }));
+  check(await db.from("profiles").update({ photo: path }).eq("id", me));
+  if (old && old.photo) await db.storage.from("avatars").remove([old.photo]);
+  note("Photo lag gayi ✅");
+};
+$("changepass").onclick = async () => {
+  if ($("newpass").value.length < 6) return note("Password kam se kam 6 akshar ka rakhiye.");
+  check(await db.auth.updateUser({ password: $("newpass").value }));
+  $("newpass").value = ""; note("Password badal gaya ✅");
+};
+let sure = false;
+$("del").onclick = async () => {
+  if (!sure) { sure = true; $("del").textContent = "Pakka? Dobara dabaiye, sab mit jayega"; return; }
+  note("Delete ho raha hai...");
+  for (const bucket of ["voice", "avatars"]) {
+    for (;;) {
+      const files = check(await db.storage.from(bucket).list(me, { limit: 100 }));
+      if (!files.length) break;
+      const gone = check(await db.storage.from(bucket).remove(files.map(f => me + "/" + f.name)));
+      if (!gone.length) break;
+    }
+  }
+  check(await db.rpc("delete_me"));
+  await db.auth.signOut({ scope: "local" }); location.reload();
+};
+const oldBack = $("back").onclick;
+$("back").onclick = () => { stopRec(); note(""); oldBack(); };
 start();
 </script>
 </body>
