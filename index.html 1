@@ -1,0 +1,397 @@
+<!doctype html>
+<!-- BaatCheet: Edit Profile wali file, 31-12-2026 -->
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BaatCheet</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0b7a6e">
+<style>
+:root{color-scheme:light dark;--bg:#f3f7f6;--card:#fff;--fg:#10211f;--acc:#0b7a6e;--on:#fff;--line:#d5e3e0}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1716;--card:#182523;--fg:#e8f2f0;--acc:#3cc4b2;--on:#06211d;--line:#2a3d3a}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:16px}
+h1{color:var(--acc);margin:0 0 8px}
+#tags{display:flex;flex-wrap:wrap;gap:8px}
+textarea{font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+#tags button.on{background:var(--acc);color:var(--on)}
+#pav{align-self:center}#pav .av{width:120px;height:120px;font-size:44px}
+.btn{align-self:center;border:1px solid var(--line);border-radius:10px;padding:10px 16px;cursor:pointer}
+small.bio{display:block;opacity:.75}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:80px;gap:8px}
+.slot{padding:0;overflow:hidden;font-size:28px;position:relative}.slot:first-child{grid-column:span 2;grid-row:span 2}
+.slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.field{display:flex;gap:12px;width:100%;text-align:left;border-radius:0;border-width:0 0 1px;background:none}
+.field span:last-child{margin-left:auto;opacity:.65;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:60%}
+dialog{box-sizing:border-box;width:100%;max-width:420px;max-height:85vh;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;background:var(--card);color:var(--fg);padding:16px;overflow-y:auto}
+dialog::backdrop{background:#0008}dialog h2{font-size:18px;text-align:center;margin:0 0 12px}
+#sbody{display:flex;flex-direction:column;gap:8px;margin-bottom:8px;max-height:52vh;overflow-y:auto}
+#sbody>*{flex:none}#sbody .on{border:2px solid var(--acc)}#serr{color:#e05a4b;margin:4px 0}
+textarea,dialog input{width:100%;box-sizing:border-box}
+section,#list,#msgs{display:flex;flex-direction:column;gap:10px}
+[hidden]{display:none!important}
+input,select,button{font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);min-width:0}
+.p{background:var(--acc);color:var(--on);font-weight:600}
+.row{display:flex;gap:8px;align-items:center}
+.grow{flex:1;min-width:0}
+.m{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;max-width:85%;align-self:flex-start;overflow-wrap:anywhere}
+.m.me{align-self:flex-end;border-color:var(--acc)}
+#note{min-height:24px;margin:8px 0}
+header{display:flex;align-items:center;gap:10px}header img{width:40px;height:40px;border-radius:12px}header h1{margin:0}
+button{cursor:pointer;min-height:46px}button:disabled{opacity:.6}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px}
+.av{width:46px;height:46px;border-radius:50%;background:var(--acc);color:var(--on);display:grid;place-items:center;font-weight:700;object-fit:cover;flex:none}
+#msgs{max-height:58vh;overflow-y:auto;padding:4px 0;margin:8px 0}
+audio{max-width:100%;width:230px}
+details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
+</style>
+</head>
+<body>
+<main>
+<header><img src="icon-192.png" alt=""><h1>BaatCheet</h1></header>
+<p id="note" role="status"></p>
+<section id="auth" hidden>
+  <input id="email" type="email" placeholder="Email" aria-label="Email">
+  <input id="pass" type="password" placeholder="Password (kam se kam 6)" aria-label="Password">
+  <button class="p" id="login">Login</button>
+  <button id="signup">Naya account banayein</button>
+  <small>Password yaad rakhiye. Abhi "password bhool gaye" ki suvidha nahi hai.</small>
+</section>
+<section id="setup" hidden>
+  <input id="name" maxlength="40" placeholder="Aapka naam" aria-label="Aapka naam">
+  <select id="knows" aria-label="Bhasha"><option value="hi">Hindi aati hai, English seekhni hai</option><option value="en">I know English, learning Hindi</option></select>
+  <label class="row"><input type="checkbox" id="adult"> Meri umar 18 saal ya zyada hai</label>
+  <button class="p" id="save">Profile banayein</button>
+  <small>Profile banakar aap neeche likhe niyam maante hain.</small>
+</section>
+<section id="home" hidden>
+  <div class="row"><strong class="grow">Saathi</strong><button id="refresh">Taaza karein</button><button id="logout">Logout</button></div>
+  <div id="list"></div>
+  <button id="myprofile">👤 Mera profile</button>
+</section>
+<section id="profile" hidden>
+  <div class="row"><button id="pback" aria-label="Wapas">←</button><strong class="grow">Edit Profile</strong></div>
+  <strong>Photos</strong>
+  <div id="grid"></div>
+  <input type="file" id="photo" accept="image/*" hidden>
+  <div id="rows"></div>
+  <span>Interests</span>
+  <div id="tags"><button type="button">Music</button><button type="button">Sports</button><button type="button">Gaming</button><button type="button">Reading</button></div>
+  <details class="card"><summary>Settings</summary>
+    <div class="row"><input id="newpass" class="grow" type="password" placeholder="Naya password" aria-label="Naya password"><button id="changepass">Badlein</button></div>
+    <p><button id="del" class="danger">Account delete karein</button></p>
+  </details>
+</section>
+<dialog id="sheet">
+  <h2 id="stitle"></h2>
+  <div id="sbody"></div>
+  <p id="serr" role="alert"></p>
+  <div class="row"><button id="scancel">Cancel</button><button class="p grow" id="sok">Confirm</button></div>
+</dialog>
+<section id="chat" hidden>
+  <div class="row"><button id="back" aria-label="Wapas">←</button><strong class="grow" id="who"></strong><button id="report">Report</button><button id="block">Block</button></div>
+  <div id="msgs"></div>
+  <form id="form" class="row"><input id="text" class="grow" maxlength="1000" placeholder="Message" aria-label="Message"><button type="button" id="mic" aria-label="Voice message">🎤</button><button class="p">Bhejein</button></form>
+</section>
+<details class="card"><summary>Niyam aur privacy</summary>
+<p>Sirf 18 saal ya zyada. Gaali, ashleel baat, dhamki aur thagi mana hai. Paise, OTP ya password kisi ko na dein.</p>
+<p>Hum aapka email, naam, username, bio, interests, gender, birthday, country, sheher, bhasha, photo, message aur voice message Supabase par rakhte hain, taaki app chale. Naam, username, bio, interests, gender, country, sheher aur photo login kiye hue users ko dikh sakte hain. App chalane wala database mein message dekh sakta hai. "Account delete" se aapka data hata diya jaata hai.</p>
+</details>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
+<script>
+const db = supabase.createClient("https://rzezstkxyqklswmpiuxw.supabase.co", "sb_publishable_rQgpnH-ilNwSEdqPf73egw_PIyPnDJc");
+const $ = id => document.getElementById(id);
+let me, other, seen = new Set(), channel;
+const note = t => $("note").textContent = t || "";
+const show = id => ["auth","setup","home","profile","chat"].forEach(s => $(s).hidden = s !== id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
+const check = r => { if (r.error) { note("Gadbad: " + r.error.message); throw r.error; } return r.data; };
+
+async function start() {
+  const { data } = await db.auth.getSession();
+  me = data.session && data.session.user.id;
+  if (!me) return show("auth");
+  const mine = check(await db.from("profiles").select("id").eq("id", me));
+  if (!mine.length) return show("setup");
+  listen(); home();
+}
+async function signed(bucket, path) {
+  const r = await db.storage.from(bucket).createSignedUrl(path, 3600);
+  return r.data && r.data.signedUrl;
+}
+function avatar(p) {
+  const a = el("span", p.name.slice(0, 1).toUpperCase(), "av");
+  if (p.photo) signed("avatars", p.photo).then(u => { if (!u) return; const i = document.createElement("img"); i.className = "av"; i.alt = ""; i.src = u; a.replaceWith(i); });
+  return a;
+}
+function listen() {
+  if (channel) return;
+  channel = db.channel("live")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, p => {
+      if (!$("chat").hidden && p.new.sender === other) draw(p.new);
+      else if (p.new.receiver === me) { note("🔔 Naya message aaya hai"); if (navigator.vibrate) navigator.vibrate(200); }
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "requests" }, () => { if (!$("home").hidden) home(); })
+    .subscribe();
+}
+let turn = 0;
+async function home() {
+  show("home");
+  const n = ++turn;
+  const people = check(await db.from("profiles").select("id,name,knows,photo,bio,interests").neq("id", me).limit(100));
+  const reqs = check(await db.from("requests").select("*"));
+  if (n !== turn) return;
+  $("list").textContent = "";
+  if (!people.length) $("list").append(el("p", "Abhi koi aur nahi hai. Kisi ko link bhejiye."));
+  people.forEach(p => {
+    const r = reqs.find(q => q.from_id === p.id || q.to_id === p.id);
+    const row = el("div", "", "row card"), btn = el("button", "", "p");
+    const info = el("span", p.name + (p.knows === "hi" ? " (Hindi)" : " (English)"), "grow");
+    const extra = [p.bio, (p.interests || []).join(", ")].filter(Boolean).join(" • ");
+    if (extra) info.append(el("small", extra, "bio"));
+    row.append(avatar(p), info, btn);
+    if (!r) {
+      btn.textContent = "Request bhejein";
+      btn.onclick = async () => { btn.disabled = true; check(await db.from("requests").insert({ from_id: me, to_id: p.id })); home(); };
+    } else if (r.status === "accepted") {
+      btn.textContent = "Chat"; btn.onclick = () => open(p);
+    } else if (r.to_id === me) {
+      btn.textContent = "Accept";
+      btn.onclick = async () => { check(await db.from("requests").update({ status: "accepted" }).eq("from_id", p.id).eq("to_id", me)); home(); };
+    } else { btn.textContent = "Intezaar"; btn.disabled = true; }
+    $("list").append(row);
+  });
+}
+function draw(m) {
+  const pair = (m.sender === me && m.receiver === other) || (m.sender === other && m.receiver === me);
+  if (!pair || seen.has(m.id)) return;
+  seen.add(m.id);
+  const d = el("div", m.body, m.sender === me ? "m me" : "m");
+  if (m.audio_path) {
+    const a = document.createElement("audio"); a.controls = true;
+    d.append(document.createElement("br"), a);
+    signed("voice", m.audio_path).then(u => { if (u) a.src = u; });
+  }
+  $("msgs").append(d); $("msgs").scrollTop = $("msgs").scrollHeight;
+}
+async function open(p) {
+  other = p.id; seen = new Set(); note("");
+  $("who").textContent = p.name; $("msgs").textContent = ""; show("chat");
+  const msgs = check(await db.from("messages").select("*")
+    .or(`and(sender.eq.${me},receiver.eq.${p.id}),and(sender.eq.${p.id},receiver.eq.${me})`)
+    .order("id", { ascending: false }).limit(200));
+  msgs.reverse().forEach(draw);
+}
+
+$("signup").onclick = async () => {
+  note("Ruko...");
+  const d = check(await db.auth.signUp({ email: $("email").value.trim(), password: $("pass").value }));
+  if (!d.session) return note("Email par confirm link dekhiye.");
+  note(""); start();
+};
+$("login").onclick = async () => {
+  note("Ruko...");
+  check(await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pass").value }));
+  note(""); start();
+};
+$("save").onclick = async () => {
+  if (!$("name").value.trim() || !$("adult").checked) return note("Naam likhiye aur 18+ par tick kijiye.");
+  check(await db.from("profiles").insert({ id: me, name: $("name").value.trim(), knows: $("knows").value, adult: true }));
+  note(""); start();
+};
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const body = $("text").value.trim();
+  if (!body) return;
+  const d = check(await db.from("messages").insert({ sender: me, receiver: other, body }).select().single());
+  $("text").value = ""; draw(d);
+};
+$("back").onclick = home;
+$("refresh").onclick = home;
+$("logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
+$("block").onclick = async () => { check(await db.from("blocks").insert({ blocker: me, blocked: other })); note("Block ho gaya."); home(); };
+let armed = false;
+$("report").onclick = async () => {
+  if (!armed) { armed = true; $("report").textContent = "Pakka?"; return; }
+  armed = false; $("report").textContent = "Report";
+  check(await db.from("reports").insert({ reporter: me, reported: other, reason: "Chat se report" }));
+  note("Report bhej di gayi.");
+};
+let rec, timer;
+function stopRec() { if (rec && rec.state === "recording") rec.stop(); }
+$("mic").onclick = async () => {
+  if (rec && rec.state === "recording") return stopRec();
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { return note("Mic ki ijazat dijiye."); }
+  const to = other, chunks = [];
+  rec = new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
+  rec.ondataavailable = e => chunks.push(e.data);
+  rec.onstop = async () => {
+    clearTimeout(timer); stream.getTracks().forEach(t => t.stop()); $("mic").textContent = "🎤";
+    const type = rec.mimeType.split(";")[0] || "audio/webm";
+    const path = me + "/" + crypto.randomUUID();
+    note("Voice bhej rahe hain...");
+    check(await db.storage.from("voice").upload(path, new Blob(chunks, { type }), { contentType: type }));
+    const d = check(await db.from("messages").insert({ sender: me, receiver: to, body: "🎤 Voice message", audio_path: path }).select().single());
+    note(""); draw(d);
+  };
+  rec.start(); $("mic").textContent = "⏹"; note("Bol sakte hain. Rokne ke liye ⏹ dabaiye (60 second tak).");
+  timer = setTimeout(stopRec, 60000);
+};
+let prof, birthday = null, slot = 0;
+const COUNTRIES = ["Afghanistan","Australia","Bahrain","Bangladesh","Brazil","Canada","China","Egypt","France","Germany","India","Indonesia","Iran","Iraq","Italy","Japan","Kuwait","Malaysia","Nepal","Netherlands","Oman","Pakistan","Qatar","Russia","Saudi Arabia","Singapore","South Africa","Sri Lanka","Thailand","Turkey","United Arab Emirates","United Kingdom","United States","Other"];
+const CITIES = ["Agra","Ahmedabad","Amritsar","Bengaluru","Bhopal","Bhubaneswar","Chandigarh","Chennai","Coimbatore","Dehradun","Delhi NCR","Faridabad","Ghaziabad","Guwahati","Hyderabad","Indore","Jaipur","Jammu","Kanpur","Kochi","Kolkata","Lucknow","Ludhiana","Meerut","Moradabad","Mumbai","Nagpur","Patna","Pune","Raipur","Rajkot","Ranchi","Saharanpur","Srinagar","Surat","Thane","Vadodara","Varanasi","Visakhapatnam","Other"];
+async function saveProfile(change) {
+  const r = await db.from("profiles").update(change).eq("id", me);
+  if (r.error) return r.error.code === "23505" ? "Ye username pehle se liya hua hai, doosra chuniye." : "Gadbad: " + r.error.message;
+  Object.assign(prof, change);
+}
+function sheet(title, nodes, confirm) {
+  $("stitle").textContent = title; $("serr").textContent = "";
+  $("sbody").replaceChildren(...nodes);
+  $("sok").onclick = async () => {
+    const error = await confirm();
+    if (error) return $("serr").textContent = error;
+    $("sheet").close(); render();
+  };
+  $("sheet").showModal();
+}
+$("scancel").onclick = () => $("sheet").close();
+function choose(title, options, current, save) {
+  let picked = current;
+  const buttons = options.map(o => {
+    const b = el("button", o, o === current ? "on" : ""); b.type = "button";
+    b.onclick = () => { picked = o; buttons.forEach(x => x.classList.toggle("on", x === b)); };
+    return b;
+  });
+  sheet(title, buttons, () => picked ? save(picked) : "Ek chuniye.");
+}
+function write(title, tag, value, max, save) {
+  const i = document.createElement(tag); i.value = value || ""; i.maxLength = max; i.setAttribute("aria-label", title);
+  if (tag === "textarea") i.rows = 3;
+  sheet(title, [i], () => save(i.value.trim()));
+}
+function pickBirthday() {
+  const last = new Date().getFullYear() - 18;
+  const [y, m, d] = (birthday || "").split("-").map(Number);
+  const list = (label, from, to, step, value) => {
+    const x = document.createElement("select"); x.setAttribute("aria-label", label); x.append(new Option(label, ""));
+    for (let v = from; v !== to + step; v += step) x.append(new Option(v, v));
+    x.value = value || ""; return x;
+  };
+  const day = list("Din", 1, 31, 1, d), month = list("Mahina", 1, 12, 1, m), year = list("Saal", last, last - 82, -1, y);
+  sheet("Birthday", [day, month, year, el("small", "Birthday sirf aapko dikhta hai.")], async () => {
+    if (!day.value || !month.value || !year.value) return "Din, mahina aur saal chuniye.";
+    const date = new Date(+year.value, month.value - 1, +day.value);
+    if (date.getDate() !== +day.value) return "Ye tareekh sahi nahi hai.";
+    const limit = new Date(); limit.setFullYear(limit.getFullYear() - 18);
+    if (date > limit) return "Umar 18 saal ya zyada honi chahiye.";
+    const value = [year.value, month.value.padStart(2, "0"), day.value.padStart(2, "0")].join("-");
+    const r = await db.from("private_info").upsert({ id: me, birthday: value });
+    if (r.error) return "Gadbad: " + r.error.message;
+    birthday = value;
+  });
+}
+function field(label, value, action) {
+  const b = el("button", "", "field"); b.type = "button"; b.onclick = action;
+  b.append(el("span", label), el("span", (value || "") + " ›"));
+  return b;
+}
+function render() {
+  const all = [prof.photo, ...(prof.photos || [])].filter(Boolean);
+  $("grid").replaceChildren(...[0,1,2,3,4].map(n => {
+    const b = el("button", "+", "slot"); b.type = "button"; b.setAttribute("aria-label", "Photo " + (n + 1));
+    if (all[n]) signed("avatars", all[n]).then(u => { if (!u) return; const i = document.createElement("img"); i.alt = ""; i.src = u; b.replaceChildren(i); });
+    b.onclick = () => {
+      slot = Math.min(n, all.length);
+      if (!all[n]) return $("photo").click();
+      choose("Photo", ["Badlein", "Hatayein"], "", async what => {
+        if (what === "Badlein") return void $("photo").click();
+        return setPhotos(all.filter((_, i) => i !== n), all[n]);
+      });
+    };
+    return b;
+  }));
+  $("rows").replaceChildren(
+    field("Name", prof.name, () => write("Name", "input", prof.name, 40, v => v ? saveProfile({ name: v }) : "Naam likhiye.")),
+    field("Username", prof.username, () => write("Username", "input", prof.username, 21, v => {
+      v = v.replace(/^@/, "").toLowerCase();
+      return /^[a-z0-9_.]{3,20}$/.test(v) ? saveProfile({ username: v }) : "3 se 20 akshar: a-z, 0-9, _ ya . (space nahi)";
+    })),
+    field("Gender", prof.gender, () => choose("Gender", ["Male", "Female", "Default"], prof.gender, v => saveProfile({ gender: v }))),
+    field("Bio", prof.bio, () => write("Bio", "textarea", prof.bio, 160, v => saveProfile({ bio: v }))),
+    field("Birthday", birthday && birthday.split("-").reverse().join("/"), pickBirthday),
+    field("Country", prof.country, () => choose("Select Country", COUNTRIES, prof.country, v => saveProfile(v === prof.country ? { country: v } : { country: v, region: null }))),
+    field("Region", prof.region, () => {
+      if (!prof.country) return note("Pehle Country chuniye.");
+      if (prof.country === "India") choose("Select Region", CITIES, prof.region, v => saveProfile({ region: v }));
+      else write("Region", "input", prof.region, 40, v => saveProfile({ region: v }));
+    })
+  );
+}
+async function setPhotos(list, removed) {
+  const error = await saveProfile({ photo: list[0] || null, photos: list.slice(1) });
+  if (!error && removed) await db.storage.from("avatars").remove([removed]);
+  return error;
+}
+$("photo").onchange = async () => {
+  const file = $("photo").files[0];
+  if (!file) return;
+  note("Photo lag rahi hai...");
+  const img = await createImageBitmap(file), side = Math.min(img.width, img.height);
+  const c = document.createElement("canvas"); c.width = c.height = 640;
+  c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 640, 640);
+  const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.8));
+  const path = me + "/" + crypto.randomUUID() + ".jpg";
+  check(await db.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg" }));
+  const list = [prof.photo, ...(prof.photos || [])].filter(Boolean), old = list[slot];
+  list[slot] = path;
+  const error = await setPhotos(list, old);
+  $("photo").value = "";
+  note(error || "Photo lag gayi ✅"); render();
+};
+$("changepass").onclick = async () => {
+  if ($("newpass").value.length < 6) return note("Password kam se kam 6 akshar ka rakhiye.");
+  check(await db.auth.updateUser({ password: $("newpass").value }));
+  $("newpass").value = ""; note("Password badal gaya ✅");
+};
+let sure = false;
+$("del").onclick = async () => {
+  if (!sure) { sure = true; $("del").textContent = "Pakka? Dobara dabaiye, sab mit jayega"; return; }
+  note("Delete ho raha hai...");
+  for (const bucket of ["voice", "avatars"]) {
+    for (;;) {
+      const files = check(await db.storage.from(bucket).list(me, { limit: 100 }));
+      if (!files.length) break;
+      const gone = check(await db.storage.from(bucket).remove(files.map(f => me + "/" + f.name)));
+      if (!gone.length) break;
+    }
+  }
+  check(await db.rpc("delete_me"));
+  await db.auth.signOut({ scope: "local" }); location.reload();
+};
+const tags = [...document.querySelectorAll("#tags button")];
+tags.forEach(b => b.onclick = async () => {
+  b.classList.toggle("on");
+  const error = await saveProfile({ interests: tags.filter(x => x.classList.contains("on")).map(x => x.textContent) });
+  if (error) { b.classList.toggle("on"); note(error); }
+});
+$("myprofile").onclick = async () => {
+  note("");
+  prof = check(await db.from("profiles").select("name,photo,photos,username,bio,interests,gender,country,region").eq("id", me))[0];
+  const own = check(await db.from("private_info").select("birthday").eq("id", me))[0];
+  birthday = own ? own.birthday : null;
+  tags.forEach(b => b.classList.toggle("on", (prof.interests || []).includes(b.textContent)));
+  render(); show("profile");
+};
+$("pback").onclick = () => { note(""); home(); };
+const oldBack = $("back").onclick;
+$("back").onclick = () => { stopRec(); note(""); oldBack(); };
+start();
+</script>
+</body>
+</html>
