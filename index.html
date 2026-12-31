@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BaatCheet: Edit Profile wali file, 31-12-2026; chat screen aur side menu 01-01-2027 -->
+<!-- BaatCheet: Edit Profile wali file, 31-12-2026; chat screen aur side menu, tick aur last seen 01-01-2027 -->
 <html lang="hi-Latn">
 <head>
 <meta charset="utf-8">
@@ -53,7 +53,7 @@ body.inchat #chat{height:calc(100dvh - 64px)}
 .m{color:var(--fg);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;white-space:pre-wrap}
 .m.sel{outline:3px solid var(--acc)}.m time{font-size:11px;opacity:.6;margin-left:8px}
 .quote{display:block;border-left:3px solid var(--acc);padding-left:6px;opacity:.75;font-size:13px}
-.react{display:block;font-size:15px}.day{align-self:center;font-size:12px;background:var(--card);border-radius:8px;padding:2px 10px}
+.react{display:block;font-size:15px}.tick{font-size:12px;margin-left:4px;opacity:.55;letter-spacing:-3px}.tick.seen{opacity:1;color:#2196f3;font-weight:700}.day{align-self:center;font-size:12px;background:var(--card);border-radius:8px;padding:2px 10px}
 #emojis{display:flex;flex-wrap:wrap;gap:4px}#emojis[hidden]{display:none}#emojis button,.reacts button{font-size:22px;padding:4px 8px}
 #menu{width:100%}#menu>button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0}
 .reacts{display:flex;justify-content:space-between;margin-bottom:8px}
@@ -114,6 +114,7 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
 <section id="settings" hidden>
   <div class="row"><button id="stback" aria-label="Wapas">←</button><strong class="grow">Settings</strong></div>
   <div class="row"><input id="newpass" class="grow" type="password" placeholder="Naya password" aria-label="Naya password"><button id="changepass">Badlein</button></div>
+  <label class="row"><input type="checkbox" id="showseen"> Mera last seen dikhayein</label>
   <button id="reload">Taaza karein</button>
   <button id="logout">Logout</button>
   <button id="del" class="danger">Account delete karein</button>
@@ -132,7 +133,7 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
 <section id="chat" hidden>
   <div class="bar row">
     <button id="back" aria-label="Wapas">←</button><span id="cav"></span>
-    <span class="grow"><strong id="who"></strong></span>
+    <span class="grow"><strong id="who"></strong><small id="seenat" style="display:block;opacity:.7"></small></span>
     <button id="fav" aria-label="Pasandeeda">♡</button><button id="cmenu" aria-label="Menu">⋮</button>
   </div>
   <div id="selbar" class="row" hidden><strong class="grow" id="selcount"></strong><button id="selcopy">Copy</button><button id="seldel" class="danger">Delete</button><button id="selx">✕</button></div>
@@ -144,7 +145,7 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
 <dialog id="menu"></dialog>
 <details class="card"><summary>Niyam aur privacy</summary>
 <p>Sirf 18 saal ya zyada. Gaali, ashleel baat, dhamki aur thagi mana hai. Paise, OTP ya password kisi ko na dein.</p>
-<p>Hum aapka email, naam, username, bio, interests, gender, birthday, country, intent, sheher, bhasha, photo, message aur voice message Supabase par rakhte hain, taaki app chale. Naam, username, bio, interests, gender, umar, intent, country, sheher aur photo login kiye hue users ko dikh sakte hain. App chalane wala database mein message dekh sakta hai. "Account delete" se aapka data hata diya jaata hai.</p>
+<p>Hum aapka email, naam, username, bio, interests, gender, birthday, country, intent, sheher, bhasha, photo, message, voice message, last seen aur message dekhne ka time Supabase par rakhte hain, taaki app chale. Naam, username, bio, interests, gender, umar, intent, country, sheher aur photo login kiye hue users ko dikh sakte hain. App chalane wala database mein message dekh sakta hai. "Account delete" se aapka data hata diya jaata hai.</p>
 </details>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
@@ -163,7 +164,7 @@ async function start() {
   if (!me) return show("auth");
   const mine = check(await db.from("profiles").select("id").eq("id", me));
   if (!mine.length) return show("setup");
-  listen(); home();
+  listen(); ping(); home();
 }
 async function signed(bucket, path) {
   const r = await db.storage.from(bucket).createSignedUrl(path, 3600);
@@ -178,9 +179,10 @@ function listen() {
   if (channel) return;
   channel = db.channel("live")
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, p => {
-      if (!$("chat").hidden && p.new.sender === other) draw(p.new);
+      if (!$("chat").hidden && p.new.sender === other) { draw(p.new); sendSeen(); }
       else if (p.new.receiver === me) { if (!$("home").hidden) home(); else note("🔔 Naya message aaya hai"); if (navigator.vibrate) navigator.vibrate(200); }
     })
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, p => updated(p.new))
     .on("postgres_changes", { event: "*", schema: "public", table: "requests" }, () => { if (!$("find").hidden) find(); else if (!$("home").hidden) home(); })
     .subscribe();
 }
@@ -274,6 +276,7 @@ function draw(m) {
   d.dataset.id = m.id;
   if (quote) d.append(el("span", quote, "quote"));
   d.append(el("span", text), el("time", time(m)));
+  if (m.sender === me) d.append(tick(m));
   if (m.audio_path) {
     const a = document.createElement("audio"); a.controls = true;
     d.append(document.createElement("br"), a);
@@ -289,6 +292,39 @@ function draw(m) {
   d.onclick = () => { if (selected) pick(m.id); };
   $("msgs").append(d); $("msgs").scrollTop = $("msgs").scrollHeight;
 }
+function tick(m) {
+  const t = el("span", m.read_at ? "✓✓" : "✓", m.read_at ? "tick seen" : "tick");
+  t.title = m.read_at ? "Dekh liya" : "Bhej diya";
+  return t;
+}
+function updated(m) {
+  const old = chatMsgs.find(x => x.id === m.id);
+  if (!old || !m.read_at || old.read_at) return;
+  old.read_at = m.read_at;
+  const t = document.querySelector(`.m[data-id="${m.id}"] .tick`);
+  if (t) t.replaceWith(tick(old));
+}
+const chatOpen = () => !$("chat").hidden && document.visibilityState === "visible";
+async function sendSeen() { if (chatOpen()) await db.rpc("mark_read", { partner: other }); }
+async function ping() { if (me && document.visibilityState === "visible") await db.rpc("ping", { visible: load("showseen", true) }); }
+async function lastSeen() {
+  const id = other, r = await db.from("profiles").select("last_seen").eq("id", id);
+  if (id !== other) return;
+  const at = r.data && r.data[0] && r.data[0].last_seen;
+  if (!at) return $("seenat").textContent = "";
+  const d = new Date(at), clock = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const day = d.toDateString() === new Date().toDateString() ? "aaj" : d.toLocaleDateString([], { day: "numeric", month: "short" });
+  $("seenat").textContent = Date.now() - d < 120000 ? "online" : `aakhri baar ${day} ${clock}`;
+}
+async function refreshTicks() {
+  const ids = chatMsgs.filter(m => m.sender === me && !m.read_at).map(m => m.id);
+  if (!ids.length) return;
+  const r = await db.from("messages").select("*").or(`id.in.(${ids.join(",")})`);
+  (r.data || []).forEach(updated);
+}
+setInterval(() => { ping(); if (chatOpen()) { lastSeen(); refreshTicks(); } }, 30000);
+document.addEventListener("visibilitychange", () => { ping(); if (chatOpen()) { sendSeen(); lastSeen(); refreshTicks(); } });
+$("showseen").onchange = () => { keep("showseen", $("showseen").checked); ping(); };
 function redraw() {
   const all = chatMsgs; chatMsgs = []; seen = new Set(); lastDay = ""; $("msgs").textContent = "";
   all.forEach(draw);
@@ -299,11 +335,11 @@ async function open(p) {
   $("who").textContent = p.name; $("cav").replaceChildren(avatar(p)); $("msgs").textContent = "";
   $("msgs").className = "wp" + load("wall", 0);
   $("fav").textContent = load("favs", []).includes(p.id) ? "♥" : "♡";
-  show("chat");
+  $("seenat").textContent = ""; show("chat"); lastSeen();
   const msgs = check(await db.from("messages").select("*")
     .or(`and(sender.eq.${me},receiver.eq.${p.id}),and(sender.eq.${p.id},receiver.eq.${me})`)
     .order("id", { ascending: false }).limit(200));
-  if (other === p.id) msgs.reverse().forEach(draw);
+  if (other === p.id) { msgs.reverse().forEach(draw); sendSeen(); }
 }
 
 function menu(items, top) {
@@ -577,7 +613,7 @@ async function drawer() {
   const go = (label, action) => { const b = el("button", label, "field"); b.type = "button"; b.onclick = () => { $("drawer").close(); action(); }; return b; };
   head.onclick = () => { $("drawer").close(); openProfile(); };
   const paint = () => $("drawer").replaceChildren(head, el("small", "Looking for"), ...lookingFor(paint), document.createElement("hr"),
-    go("👤 Edit Profile", openProfile), go("🚫 Blocked Users", showBlocked), go("⚙ Settings", () => { note(""); show("settings"); }));
+    go("👤 Edit Profile", openProfile), go("🚫 Blocked Users", showBlocked), go("⚙ Settings", () => { note(""); $("showseen").checked = load("showseen", true); show("settings"); }));
   paint();
   if (!$("drawer").open) $("drawer").showModal();
 }
