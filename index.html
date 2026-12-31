@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BaatCheet: English version, 01-01-2027 -->
+<!-- BaatCheet: English, typing and online dot, 01-01-2027 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -58,6 +58,8 @@ body.inchat #chat{height:calc(100dvh - 64px)}
 .m{color:var(--fg);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;white-space:pre-wrap}
 .m.sel{outline:3px solid var(--acc)}.m time{font-size:11px;opacity:.6;margin-left:8px}
 .quote{display:block;border-left:3px solid var(--acc);padding-left:6px;opacity:.75;font-size:13px}
+.avwrap{position:relative;flex:none}.dot{position:absolute;right:0;bottom:2px;width:12px;height:12px;border-radius:50%;background:#2ecc71;border:2px solid var(--bg)}
+.item small.istyping{color:var(--acc);opacity:1}
 .react{display:block;font-size:15px}.tick{font-size:12px;margin-left:4px;opacity:.55;letter-spacing:-3px}.tick.seen{opacity:1;color:#2196f3;font-weight:700}.day{align-self:center;font-size:12px;background:var(--card);border-radius:8px;padding:2px 10px}
 #emojis{display:flex;flex-wrap:wrap;gap:4px}#emojis[hidden]{display:none}#emojis button,.reacts button{font-size:22px;padding:4px 8px}
 #menu{width:100%}#menu>button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0}
@@ -157,7 +159,7 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
 <section id="chat" hidden>
   <div class="bar row">
     <button id="back" aria-label="Back">←</button><span id="cav"></span>
-    <span class="grow"><strong id="who"></strong><small id="seenat" style="display:block;opacity:.7"></small></span>
+    <span class="grow"><strong id="who"></strong><small id="seenat" style="display:block;opacity:.7"></small><small id="typing" style="display:block;color:var(--acc)" hidden>typing…</small></span>
     <button id="fav" aria-label="Favourite">♡</button><button id="cmenu" aria-label="Menu">⋮</button>
   </div>
   <div id="selbar" class="row" hidden><strong class="grow" id="selcount"></strong><button id="selcopy">Copy</button><button id="seldel" class="danger">Delete</button><button id="selx">✕</button></div>
@@ -185,7 +187,7 @@ async function start() {
   if (!me) return show("auth");
   const mine = check(await db.from("profiles").select("id").eq("id", me));
   if (!mine.length) return show("setup");
-  listen(); ping(); home();
+  listen(); watchTyping(); ping(); home();
 }
 async function signed(bucket, path) {
   const r = await db.storage.from(bucket).createSignedUrl(path, 3600);
@@ -264,11 +266,13 @@ async function home() {
   const people = check(await db.from("profiles").select("id,name,knows,photo,bio,interests,username,gender,country,region").neq("id", me).limit(200));
   const reqs = check(await db.from("requests").select("*"));
   const msgs = check(await db.from("messages").select("*").or(`sender.eq.${me},receiver.eq.${me}`).order("id", { ascending: false }).limit(1000));
+  const active = await db.from("profiles").select("id,last_seen").neq("id", me).limit(200);
   if (n !== homeTurn) return;
+  const online = new Set((active.data || []).filter(x => x.last_seen && Date.now() - new Date(x.last_seen) < 120000).map(x => x.id));
   const read = load("read", {}), favs = load("favs", []), gone = load("deleted", []);
   rows = people.filter(p => reqs.some(q => q.status === "accepted" && (q.from_id === p.id || q.to_id === p.id))).map(p => {
     const list = msgs.filter(m => (m.sender === p.id || m.receiver === p.id) && shown(m, p.id));
-    return { p, last: list[0], unread: list.filter(m => m.sender === p.id && m.id > (read[p.id] || 0)).length, fav: favs.includes(p.id) };
+    return { p, last: list[0], unread: list.filter(m => m.sender === p.id && m.id > (read[p.id] || 0)).length, fav: favs.includes(p.id), online: online.has(p.id) };
   }).filter(r => r.last || !gone.includes(r.p.id));
   rows.sort((a, b) => (b.fav - a.fav) || ((b.last ? b.last.id : 0) - (a.last ? a.last.id : 0)));
   listChats();
@@ -278,11 +282,14 @@ function listChats() {
   const list = rows.filter(r => (!onlyUnread || r.unread) && r.p.name.toLowerCase().includes(q));
   $("chats").textContent = "";
   if (!list.length) $("chats").append(el("p", "No chats yet. Tap ＋ to meet new people."));
-  list.forEach(({ p, last, unread, fav }) => {
+  list.forEach(({ p, last, unread, fav, online }) => {
     const b = el("button", "", "item"), mid = el("span", "", "grow"), meta = el("span", last ? time(last) : "", "meta");
     mid.append(el("b", (fav ? "♥ " : "") + p.name), el("small", last ? split(last.body)[1] : "Say hello"));
     if (unread) { meta.append(document.createElement("br"), el("span", unread, "badge")); }
-    b.append(avatar(p), mid, meta); b.onclick = () => open(p);
+    if (typers[p.id]) { const line = mid.querySelector("small"); line.textContent = "typing…"; line.className = "istyping"; }
+    const pic = el("span", "", "avwrap"); pic.append(avatar(p));
+    if (online) pic.append(el("span", "", "dot"));
+    b.append(pic, mid, meta); b.onclick = () => open(p);
     $("chats").append(b);
   });
 }
@@ -346,6 +353,32 @@ async function refreshTicks() {
 setInterval(() => { ping(); if (chatOpen()) { lastSeen(); refreshTicks(); } }, 30000);
 document.addEventListener("visibilitychange", () => { ping(); if (chatOpen()) { sendSeen(); lastSeen(); refreshTicks(); } });
 $("showseen").onchange = () => { keep("showseen", $("showseen").checked); ping(); };
+const typers = {};
+let inbox, outbox, lastSent = 0;
+function paintTyping() {
+  const on = !!typers[other];
+  $("typing").hidden = !on; $("seenat").hidden = on;
+}
+function gotTyping(from, on) {
+  clearTimeout(typers[from]); delete typers[from];
+  if (on) typers[from] = setTimeout(() => gotTyping(from, false), 4000);
+  paintTyping();
+  if (!$("home").hidden) listChats();
+}
+function watchTyping() {
+  if (inbox) return;
+  inbox = db.channel("typing-" + me).on("broadcast", { event: "typing" }, p => gotTyping(p.payload.from, p.payload.on)).subscribe();
+}
+function openOutbox(id) {
+  if (outbox) db.removeChannel(outbox);
+  lastSent = 0; outbox = db.channel("typing-" + id); outbox.subscribe();
+}
+function sendTyping(on) {
+  if (!outbox || (on && Date.now() - lastSent < 2000)) return;
+  lastSent = on ? Date.now() : 0;
+  outbox.send({ type: "broadcast", event: "typing", payload: { from: me, on } });
+}
+setInterval(() => { if (me && !$("home").hidden && document.visibilityState === "visible") home(); }, 30000);
 function redraw() {
   const all = chatMsgs; chatMsgs = []; seen = new Set(); lastDay = ""; $("msgs").textContent = "";
   all.forEach(draw);
@@ -356,7 +389,7 @@ async function open(p) {
   $("who").textContent = p.name; $("cav").replaceChildren(avatar(p)); $("msgs").textContent = "";
   $("msgs").className = "wp" + load("wall", 0);
   $("fav").textContent = load("favs", []).includes(p.id) ? "♥" : "♡";
-  $("seenat").textContent = ""; show("chat"); lastSeen();
+  $("seenat").textContent = ""; show("chat"); lastSeen(); openOutbox(p.id); paintTyping();
   const msgs = check(await db.from("messages").select("*")
     .or(`and(sender.eq.${me},receiver.eq.${p.id}),and(sender.eq.${p.id},receiver.eq.${me})`)
     .order("id", { ascending: false }).limit(200));
@@ -436,7 +469,7 @@ $("cmenu").onclick = () => menu([
 });
 $("emo").onclick = () => $("emojis").hidden = !$("emojis").hidden;
 function toggleSend() { const has = !!$("text").value.trim(); $("send").hidden = !has; $("mic").hidden = has && !(rec && rec.state === "recording"); }
-$("text").oninput = toggleSend;
+$("text").oninput = () => { toggleSend(); sendTyping(!!$("text").value.trim()); };
 $("replyx").onclick = () => setReply(null);
 $("sbtn").onclick = () => { $("q").hidden = !$("q").hidden; $("q").value = ""; listChats(); if (!$("q").hidden) $("q").focus(); };
 $("q").oninput = listChats;
@@ -452,7 +485,7 @@ $("form").onsubmit = async e => {
   const quote = replyTo ? "↪ " + split(replyTo.body)[1].replace(/\n/g, " ").slice(0, 60) + "\n" : "";
   const to = other;
   const d = check(await db.from("messages").insert({ sender: me, receiver: to, body: (quote + typed).slice(0, 1000) }).select().single());
-  $("text").value = ""; toggleSend(); setReply(null); $("emojis").hidden = true; draw(d);
+  $("text").value = ""; sendTyping(false); toggleSend(); setReply(null); $("emojis").hidden = true; draw(d);
 };
 $("back").onclick = home;
 $("refresh").onclick = find;
