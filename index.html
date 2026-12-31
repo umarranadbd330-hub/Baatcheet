@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BaatCheet: Edit Profile wali file, 31-12-2026 -->
+<!-- BaatCheet: Edit Profile wali file, 31-12-2026; chat screen 01-01-2027 -->
 <html lang="hi-Latn">
 <head>
 <meta charset="utf-8">
@@ -30,6 +30,23 @@ dialog::backdrop{background:#0008}dialog h2{font-size:18px;text-align:center;mar
 #sbody{display:flex;flex-direction:column;gap:8px;margin-bottom:8px;max-height:52vh;overflow-y:auto}
 #sbody>*{flex:none}#sbody .on{border:2px solid var(--acc)}#serr{color:#e05a4b;margin:4px 0}
 textarea,dialog input{width:100%;box-sizing:border-box}
+.chip{min-height:36px;padding:4px 16px;border-radius:20px}.chip.on{background:var(--acc);color:var(--on)}
+#chats{display:flex;flex-direction:column;min-height:50vh}
+.item{display:flex;gap:12px;align-items:center;text-align:left;width:100%;border:0;background:none;padding:10px 0}
+.item b,.item small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.item small{opacity:.7}
+.meta{text-align:right;font-size:13px}.badge{display:inline-block;background:var(--acc);color:var(--on);border-radius:12px;padding:0 7px;margin-top:4px}
+#fab{align-self:flex-end;position:sticky;bottom:16px;width:56px;height:56px;border-radius:18px;font-size:26px}
+body.inchat header,body.inchat main>details{display:none}
+body.inchat #chat{height:calc(100dvh - 64px)}
+#chat #msgs{flex:1;max-height:none;margin:0;padding:8px}
+.wp0{background:radial-gradient(var(--line) 1.5px,transparent 2px) 0 0/22px 22px}.wp1{background:#d9ece8;color:#10211f}.wp2{background:#f3e6d8;color:#10211f}.wp3{background:#1d2b3a;color:#e8f2f0}
+.m{color:var(--fg);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;white-space:pre-wrap}
+.m.sel{outline:3px solid var(--acc)}.m time{font-size:11px;opacity:.6;margin-left:8px}
+.quote{display:block;border-left:3px solid var(--acc);padding-left:6px;opacity:.75;font-size:13px}
+.react{display:block;font-size:15px}.day{align-self:center;font-size:12px;background:var(--card);border-radius:8px;padding:2px 10px}
+#emojis{display:flex;flex-wrap:wrap;gap:4px}#emojis[hidden]{display:none}#emojis button,.reacts button{font-size:22px;padding:4px 8px}
+#menu{width:100%}#menu>button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0}
+.reacts{display:flex;justify-content:space-between;margin-bottom:8px}
 section,#list,#msgs{display:flex;flex-direction:column;gap:10px}
 [hidden]{display:none!important}
 input,select,button{font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);min-width:0}
@@ -67,9 +84,16 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
   <small>Profile banakar aap neeche likhe niyam maante hain.</small>
 </section>
 <section id="home" hidden>
-  <div class="row"><strong class="grow">Saathi</strong><button id="refresh">Taaza karein</button><button id="logout">Logout</button></div>
+  <div class="row"><strong class="grow">Chats</strong><button id="sbtn" aria-label="Khojein">🔍</button><button id="hmenu" aria-label="Menu">⋮</button></div>
+  <input id="q" placeholder="Naam khojein" aria-label="Naam khojein" hidden>
+  <div class="row"><button class="chip on" id="fall">All</button><button class="chip" id="funread">Unread</button></div>
+  <div id="chats"></div>
+  <button id="fab" class="p" aria-label="Naye log">＋</button>
+</section>
+<button id="myprofile" hidden></button>
+<section id="find" hidden>
+  <div class="row"><button id="fback" aria-label="Wapas">←</button><strong class="grow">Naye log</strong><button id="refresh">Taaza karein</button></div>
   <div id="list"></div>
-  <button id="myprofile">👤 Mera profile</button>
 </section>
 <section id="profile" hidden>
   <div class="row"><button id="pback" aria-label="Wapas">←</button><strong class="grow">Edit Profile</strong></div>
@@ -91,10 +115,18 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
   <div class="row"><button id="scancel">Cancel</button><button class="p grow" id="sok">Confirm</button></div>
 </dialog>
 <section id="chat" hidden>
-  <div class="row"><button id="back" aria-label="Wapas">←</button><strong class="grow" id="who"></strong><button id="report">Report</button><button id="block">Block</button></div>
+  <div class="bar row">
+    <button id="back" aria-label="Wapas">←</button><span id="cav"></span>
+    <span class="grow"><strong id="who"></strong></span>
+    <button id="fav" aria-label="Pasandeeda">♡</button><button id="cmenu" aria-label="Menu">⋮</button>
+  </div>
+  <div id="selbar" class="row" hidden><strong class="grow" id="selcount"></strong><button id="selcopy">Copy</button><button id="seldel" class="danger">Delete</button><button id="selx">✕</button></div>
   <div id="msgs"></div>
-  <form id="form" class="row"><input id="text" class="grow" maxlength="1000" placeholder="Message" aria-label="Message"><button type="button" id="mic" aria-label="Voice message">🎤</button><button class="p">Bhejein</button></form>
+  <div id="replybar" class="row card" hidden><span class="grow" id="replytext"></span><button id="replyx" aria-label="Reply hatayein">✕</button></div>
+  <div id="emojis" hidden></div>
+  <form id="form" class="row"><button type="button" id="emo" aria-label="Emoji">☺</button><input id="text" class="grow" maxlength="1000" placeholder="Message likhiye" aria-label="Message" autocomplete="off"><button type="button" id="mic" aria-label="Voice message">🎤</button><button class="p" id="send" hidden>➤</button></form>
 </section>
+<dialog id="menu"></dialog>
 <details class="card"><summary>Niyam aur privacy</summary>
 <p>Sirf 18 saal ya zyada. Gaali, ashleel baat, dhamki aur thagi mana hai. Paise, OTP ya password kisi ko na dein.</p>
 <p>Hum aapka email, naam, username, bio, interests, gender, birthday, country, sheher, bhasha, photo, message aur voice message Supabase par rakhte hain, taaki app chale. Naam, username, bio, interests, gender, country, sheher aur photo login kiye hue users ko dikh sakte hain. App chalane wala database mein message dekh sakta hai. "Account delete" se aapka data hata diya jaata hai.</p>
@@ -106,7 +138,7 @@ const db = supabase.createClient("https://rzezstkxyqklswmpiuxw.supabase.co", "sb
 const $ = id => document.getElementById(id);
 let me, other, seen = new Set(), channel;
 const note = t => $("note").textContent = t || "";
-const show = id => ["auth","setup","home","profile","chat"].forEach(s => $(s).hidden = s !== id);
+const show = id => { ["auth","setup","home","find","profile","chat"].forEach(s => $(s).hidden = s !== id); document.body.classList.toggle("inchat", id === "chat"); };
 const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
 const check = r => { if (r.error) { note("Gadbad: " + r.error.message); throw r.error; } return r.data; };
 
@@ -132,14 +164,14 @@ function listen() {
   channel = db.channel("live")
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, p => {
       if (!$("chat").hidden && p.new.sender === other) draw(p.new);
-      else if (p.new.receiver === me) { note("🔔 Naya message aaya hai"); if (navigator.vibrate) navigator.vibrate(200); }
+      else if (p.new.receiver === me) { if (!$("home").hidden) home(); else note("🔔 Naya message aaya hai"); if (navigator.vibrate) navigator.vibrate(200); }
     })
-    .on("postgres_changes", { event: "*", schema: "public", table: "requests" }, () => { if (!$("home").hidden) home(); })
+    .on("postgres_changes", { event: "*", schema: "public", table: "requests" }, () => { if (!$("find").hidden) find(); else if (!$("home").hidden) home(); })
     .subscribe();
 }
 let turn = 0;
-async function home() {
-  show("home");
+async function find() {
+  show("find");
   const n = ++turn;
   const people = check(await db.from("profiles").select("id,name,knows,photo,bio,interests").neq("id", me).limit(100));
   const reqs = check(await db.from("requests").select("*"));
@@ -155,36 +187,183 @@ async function home() {
     row.append(avatar(p), info, btn);
     if (!r) {
       btn.textContent = "Request bhejein";
-      btn.onclick = async () => { btn.disabled = true; check(await db.from("requests").insert({ from_id: me, to_id: p.id })); home(); };
+      btn.onclick = async () => { btn.disabled = true; check(await db.from("requests").insert({ from_id: me, to_id: p.id })); find(); };
     } else if (r.status === "accepted") {
       btn.textContent = "Chat"; btn.onclick = () => open(p);
     } else if (r.to_id === me) {
       btn.textContent = "Accept";
-      btn.onclick = async () => { check(await db.from("requests").update({ status: "accepted" }).eq("from_id", p.id).eq("to_id", me)); home(); };
+      btn.onclick = async () => { check(await db.from("requests").update({ status: "accepted" }).eq("from_id", p.id).eq("to_id", me)); find(); };
     } else { btn.textContent = "Intezaar"; btn.disabled = true; }
     $("list").append(row);
   });
 }
+function load(k, d) { try { return JSON.parse(localStorage.getItem("bc:" + me + ":" + k)) ?? d; } catch (e) { return d; } }
+function keep(k, v) { try { localStorage.setItem("bc:" + me + ":" + k, JSON.stringify(v)); } catch (e) {} }
+const time = m => m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+const dayOf = m => m.created_at ? new Date(m.created_at).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "";
+const split = body => { const n = body.indexOf("\n"); return body.startsWith("↪ ") && n > 0 ? [body.slice(2, n), body.slice(n + 1)] : ["", body]; };
+const visible = (m, partner) => m.id > (load("cleared", {})[partner] || 0);
+const shown = (m, partner) => visible(m, partner) && !load("hidden", []).includes(m.id);
+let person, replyTo = null, selected = null, lastDay = "", chatMsgs = [], homeTurn = 0, onlyUnread = false, rows = [];
+
+async function home() {
+  show("home");
+  const n = ++homeTurn;
+  const people = check(await db.from("profiles").select("id,name,knows,photo,bio,interests,username,gender,country,region").neq("id", me).limit(200));
+  const reqs = check(await db.from("requests").select("*"));
+  const msgs = check(await db.from("messages").select("*").or(`sender.eq.${me},receiver.eq.${me}`).order("id", { ascending: false }).limit(1000));
+  if (n !== homeTurn) return;
+  const read = load("read", {}), favs = load("favs", []), gone = load("deleted", []);
+  rows = people.filter(p => reqs.some(q => q.status === "accepted" && (q.from_id === p.id || q.to_id === p.id))).map(p => {
+    const list = msgs.filter(m => (m.sender === p.id || m.receiver === p.id) && shown(m, p.id));
+    return { p, last: list[0], unread: list.filter(m => m.sender === p.id && m.id > (read[p.id] || 0)).length, fav: favs.includes(p.id) };
+  }).filter(r => r.last || !gone.includes(r.p.id));
+  rows.sort((a, b) => (b.fav - a.fav) || ((b.last ? b.last.id : 0) - (a.last ? a.last.id : 0)));
+  listChats();
+}
+function listChats() {
+  const q = $("q").value.trim().toLowerCase();
+  const list = rows.filter(r => (!onlyUnread || r.unread) && r.p.name.toLowerCase().includes(q));
+  $("chats").textContent = "";
+  if (!list.length) $("chats").append(el("p", "Koi chat nahi. Naye log se milne ke liye ＋ dabaiye."));
+  list.forEach(({ p, last, unread, fav }) => {
+    const b = el("button", "", "item"), mid = el("span", "", "grow"), meta = el("span", last ? time(last) : "", "meta");
+    mid.append(el("b", (fav ? "♥ " : "") + p.name), el("small", last ? split(last.body)[1] : "Salam likhiye"));
+    if (unread) { meta.append(document.createElement("br"), el("span", unread, "badge")); }
+    b.append(avatar(p), mid, meta); b.onclick = () => open(p);
+    $("chats").append(b);
+  });
+}
+function markRead(m) { const read = load("read", {}); if (m.id > (read[other] || 0)) { read[other] = m.id; keep("read", read); } }
 function draw(m) {
   const pair = (m.sender === me && m.receiver === other) || (m.sender === other && m.receiver === me);
-  if (!pair || seen.has(m.id)) return;
-  seen.add(m.id);
-  const d = el("div", m.body, m.sender === me ? "m me" : "m");
+  if (!pair || seen.has(m.id) || !shown(m, other)) return;
+  seen.add(m.id); chatMsgs.push(m); markRead(m);
+  if (dayOf(m) !== lastDay) { lastDay = dayOf(m); $("msgs").append(el("span", lastDay, "day")); }
+  const [quote, text] = split(m.body);
+  const d = el("div", "", m.sender === me ? "m me" : "m");
+  d.dataset.id = m.id;
+  if (quote) d.append(el("span", quote, "quote"));
+  d.append(el("span", text), el("time", time(m)));
   if (m.audio_path) {
     const a = document.createElement("audio"); a.controls = true;
     d.append(document.createElement("br"), a);
     signed("voice", m.audio_path).then(u => { if (u) a.src = u; });
   }
+  const mine = load("reacts", {})[m.id];
+  if (mine) d.append(el("span", mine, "react"));
+  let hold;
+  const stop = () => clearTimeout(hold);
+  d.onpointerdown = () => { hold = setTimeout(() => { if (!selected) messageMenu(m); }, 500); };
+  d.onpointerup = d.onpointerleave = d.onpointercancel = stop;
+  d.oncontextmenu = e => e.preventDefault();
+  d.onclick = () => { if (selected) pick(m.id); };
   $("msgs").append(d); $("msgs").scrollTop = $("msgs").scrollHeight;
 }
+function redraw() {
+  const all = chatMsgs; chatMsgs = []; seen = new Set(); lastDay = ""; $("msgs").textContent = "";
+  all.forEach(draw);
+}
 async function open(p) {
-  other = p.id; seen = new Set(); note("");
-  $("who").textContent = p.name; $("msgs").textContent = ""; show("chat");
+  other = p.id; person = p; seen = new Set(); chatMsgs = []; lastDay = ""; note("");
+  setReply(null); select(false); $("emojis").hidden = true;
+  $("who").textContent = p.name; $("cav").replaceChildren(avatar(p)); $("msgs").textContent = "";
+  $("msgs").className = "wp" + load("wall", 0);
+  $("fav").textContent = load("favs", []).includes(p.id) ? "♥" : "♡";
+  show("chat");
   const msgs = check(await db.from("messages").select("*")
     .or(`and(sender.eq.${me},receiver.eq.${p.id}),and(sender.eq.${p.id},receiver.eq.${me})`)
     .order("id", { ascending: false }).limit(200));
-  msgs.reverse().forEach(draw);
+  if (other === p.id) msgs.reverse().forEach(draw);
 }
+
+function menu(items, top) {
+  const m = $("menu");
+  m.replaceChildren(...(top ? [top] : []), ...items.map(([label, action, cls]) => {
+    const b = el("button", label, cls || ""); b.type = "button";
+    b.onclick = () => { m.close(); action(); };
+    return b;
+  }));
+  m.showModal();
+}
+$("menu").onclick = e => { if (e.target === $("menu")) $("menu").close(); };
+const ask = (question, yes, action) => menu([[yes, action, "danger"], ["Cancel", () => {}]], el("p", question));
+function hide(ids) {
+  keep("hidden", load("hidden", []).concat(ids));
+  chatMsgs = chatMsgs.filter(m => !ids.includes(m.id)); redraw();
+}
+function setReply(m) {
+  replyTo = m; $("replybar").hidden = !m;
+  $("replytext").textContent = m ? split(m.body)[1].replace(/\n/g, " ").slice(0, 60) : "";
+}
+function messageMenu(m) {
+  const top = el("div", "", "reacts");
+  ["👍","❤️","😂","😮","😢","🙏"].forEach(e => {
+    const b = el("button", e); b.type = "button";
+    b.onclick = () => { const r = load("reacts", {}); if (r[m.id] === e) delete r[m.id]; else r[m.id] = e; keep("reacts", r); $("menu").close(); redraw(); };
+    top.append(b);
+  });
+  menu([
+    ["↩ Reply", () => { setReply(m); $("text").focus(); }],
+    ["⧉ Copy", () => copy(split(m.body)[1])],
+    ["✓ Select", () => { select(true); pick(m.id); }],
+    ["🗑 Delete", () => ask("Ye message sirf aapke phone se hatega. Delete karein?", "Delete", () => hide([m.id])), "danger"]
+  ], top);
+}
+function copy(t) { navigator.clipboard.writeText(t).then(() => note("Copy ho gaya"), () => note("Copy nahi hua")); }
+function select(on) {
+  selected = on ? new Set() : null; $("selbar").hidden = !on;
+  if (!on) document.querySelectorAll(".m.sel").forEach(d => d.classList.remove("sel"));
+}
+function pick(id) {
+  selected.has(id) ? selected.delete(id) : selected.add(id);
+  document.querySelector(`.m[data-id="${id}"]`).classList.toggle("sel", selected.has(id));
+  $("selcount").textContent = selected.size + " chune";
+}
+$("selx").onclick = () => select(false);
+$("selcopy").onclick = () => { copy(chatMsgs.filter(m => selected.has(m.id)).map(m => split(m.body)[1]).join("\n")); select(false); };
+$("seldel").onclick = () => { const ids = [...selected]; if (!ids.length) return; ask(ids.length + " message sirf aapke phone se hatenge.", "Delete", () => { select(false); hide(ids); }); };
+function clearChat(andRemove) {
+  const c = load("cleared", {}), partner = other;
+  c[partner] = chatMsgs.reduce((a, m) => Math.max(a, m.id), c[partner] || 0); keep("cleared", c);
+  chatMsgs = []; redraw();
+  if (andRemove) { keep("deleted", load("deleted", []).concat(partner)); stopRec(); home(); }
+}
+$("fav").onclick = () => {
+  const f = load("favs", []), on = !f.includes(other);
+  keep("favs", on ? f.concat(other) : f.filter(x => x !== other));
+  $("fav").textContent = on ? "♥" : "♡";
+};
+$("cmenu").onclick = () => menu([
+  ["Profile dekhein", () => menu([["Band karein", () => {}]], el("p", [person.name, person.username && "@" + person.username, person.gender, person.bio, (person.interests || []).join(", "), [person.region, person.country].filter(Boolean).join(", ")].filter(Boolean).join("\n")))],
+  ["Baat ki jaankari", () => menu([["Band karein", () => {}]], el("p", `Message: ${chatMsgs.length} (aakhri 200 tak). Pehla: ${chatMsgs.length ? dayOf(chatMsgs[0]) || "pata nahi" : "abhi koi nahi"}`))],
+  ["Wallpaper", () => menu(["Dots", "Hara", "Peela", "Neela"].map((w, i) => [w, () => { keep("wall", i); $("msgs").className = "wp" + i; }]))],
+  ["Chat saaf karein", () => ask("Is chat ke message aapke phone se hat jayenge.", "Saaf karein", () => clearChat(false))],
+  ["Chat delete karein", () => ask("Chat aapki list se hat jayegi.", "Delete", () => clearChat(true)), "danger"],
+  ["Report", () => ask("Is user ko report karein?", "Report", async () => { check(await db.from("reports").insert({ reporter: me, reported: other, reason: "Chat se report" })); note("Report bhej di gayi."); })],
+  ["Block", () => ask("Is user ko block karein?", "Block", async () => { check(await db.from("blocks").insert({ blocker: me, blocked: other })); stopRec(); await home(); note("Block ho gaya."); }), "danger"]
+]);
+["😀","😂","😊","😍","😘","😎","😢","😡","👍","🙏","❤️","🔥","🎉","🤔","😴","👋"].forEach(e => {
+  const b = el("button", e); b.type = "button";
+  b.onclick = () => { $("text").value += e; toggleSend(); };
+  $("emojis").append(b);
+});
+$("emo").onclick = () => $("emojis").hidden = !$("emojis").hidden;
+function toggleSend() { const has = !!$("text").value.trim(); $("send").hidden = !has; $("mic").hidden = has && !(rec && rec.state === "recording"); }
+$("text").oninput = toggleSend;
+$("replyx").onclick = () => setReply(null);
+$("sbtn").onclick = () => { $("q").hidden = !$("q").hidden; $("q").value = ""; listChats(); if (!$("q").hidden) $("q").focus(); };
+$("q").oninput = listChats;
+const filter = unread => { onlyUnread = unread; $("fall").classList.toggle("on", !unread); $("funread").classList.toggle("on", unread); listChats(); };
+$("fall").onclick = () => filter(false);
+$("funread").onclick = () => filter(true);
+$("fab").onclick = () => { note(""); find(); };
+$("fback").onclick = () => { note(""); home(); };
+$("hmenu").onclick = () => menu([
+  ["👤 Mera profile", () => $("myprofile").click()],
+  ["Taaza karein", home],
+  ["Logout", async () => { await db.auth.signOut(); location.reload(); }]
+]);
 
 $("signup").onclick = async () => {
   note("Ruko...");
@@ -204,22 +383,15 @@ $("save").onclick = async () => {
 };
 $("form").onsubmit = async e => {
   e.preventDefault();
-  const body = $("text").value.trim();
-  if (!body) return;
-  const d = check(await db.from("messages").insert({ sender: me, receiver: other, body }).select().single());
-  $("text").value = ""; draw(d);
+  const typed = $("text").value.trim();
+  if (!typed) return;
+  const quote = replyTo ? "↪ " + split(replyTo.body)[1].replace(/\n/g, " ").slice(0, 60) + "\n" : "";
+  const to = other;
+  const d = check(await db.from("messages").insert({ sender: me, receiver: to, body: (quote + typed).slice(0, 1000) }).select().single());
+  $("text").value = ""; toggleSend(); setReply(null); $("emojis").hidden = true; draw(d);
 };
 $("back").onclick = home;
-$("refresh").onclick = home;
-$("logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
-$("block").onclick = async () => { check(await db.from("blocks").insert({ blocker: me, blocked: other })); note("Block ho gaya."); home(); };
-let armed = false;
-$("report").onclick = async () => {
-  if (!armed) { armed = true; $("report").textContent = "Pakka?"; return; }
-  armed = false; $("report").textContent = "Report";
-  check(await db.from("reports").insert({ reporter: me, reported: other, reason: "Chat se report" }));
-  note("Report bhej di gayi.");
-};
+$("refresh").onclick = find;
 let rec, timer;
 function stopRec() { if (rec && rec.state === "recording") rec.stop(); }
 $("mic").onclick = async () => {
