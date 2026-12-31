@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BaatCheet: Edit Profile wali file, 31-12-2026; chat screen aur side menu, tick aur last seen 01-01-2027 -->
+<!-- BaatCheet: Edit Profile wali file, 31-12-2026; chat screen aur side menu, tick aur last seen, niyam ⓘ mein 01-01-2027 -->
 <html lang="hi-Latn">
 <head>
 <meta charset="utf-8">
@@ -37,6 +37,8 @@ small.bio{display:block;opacity:.75}
 .field span:last-child{margin-left:auto;opacity:.65;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:60%}
 dialog{box-sizing:border-box;width:100%;max-width:420px;max-height:85vh;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;background:var(--card);color:var(--fg);padding:16px;overflow-y:auto}
 dialog::backdrop{background:#0008}dialog h2{font-size:18px;text-align:center;margin:0 0 12px}
+#rules[open]{display:flex;flex-direction:column;gap:12px}#rbody{overflow-y:auto;min-height:0}
+#rules h2{text-align:left;font-size:22px}#rules h3{font-size:16px;margin:16px 0 4px}#rules ul{margin:0;padding-left:20px}#rules li{margin:6px 0}
 #sbody{display:flex;flex-direction:column;gap:8px;margin-bottom:8px;max-height:52vh;overflow-y:auto}
 #sbody>*{flex:none}#sbody .on{border:2px solid var(--acc)}#serr{color:#e05a4b;margin:4px 0}
 textarea,dialog input{width:100%;box-sizing:border-box}
@@ -84,6 +86,7 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
   <input id="pass" type="password" placeholder="Password (kam se kam 6)" aria-label="Password">
   <button class="p" id="login">Login</button>
   <button id="signup">Naya account banayein</button>
+  <button type="button" class="rlink">Niyam aur privacy</button>
   <small>Password yaad rakhiye. Abhi "password bhool gaye" ki suvidha nahi hai.</small>
 </section>
 <section id="setup" hidden>
@@ -91,7 +94,8 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
   <select id="knows" aria-label="Bhasha"><option value="hi">Hindi aati hai, English seekhni hai</option><option value="en">I know English, learning Hindi</option></select>
   <label class="row"><input type="checkbox" id="adult"> Meri umar 18 saal ya zyada hai</label>
   <button class="p" id="save">Profile banayein</button>
-  <small>Profile banakar aap neeche likhe niyam maante hain.</small>
+  <small>Profile banakar aap niyam maante hain.</small>
+  <button type="button" class="rlink">Niyam aur privacy padhein</button>
 </section>
 <section id="home" hidden>
   <div class="row"><button id="burger" aria-label="Menu">☰</button><strong class="grow">Chats</strong><button id="sbtn" aria-label="Khojein">🔍</button></div>
@@ -124,6 +128,21 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
   <div id="blist"></div>
 </section>
 <dialog id="drawer"></dialog>
+<dialog id="rules" aria-labelledby="rtitle">
+  <div id="rbody">
+    <h2 id="rtitle">Niyam</h2>
+    <p>Hum chahte hain ki yahan har koi mehfooz rahe aur izzat paaye. Photo, naam aur message mein ye sab mana hai:</p>
+    <h3>Ashleel cheezein</h3>
+    <ul><li>Nange ya sexual photo, harkat ya ishare</li><li>Porn ya ashleel link bhejna ya uska prachar</li><li>Paise ya tohfe ke badle sex ya escort ki baat</li></ul>
+    <h3>Suraksha aur izzat</h3>
+    <ul><li>18 saal se kam umar walon ko sexual roop mein dikhana ya khatre mein daalna</li><li>Gaali, nafrat, pareshan karna, dhamki ya hinsa</li></ul>
+    <h3>Profile aur chat</h3>
+    <ul><li>Kisi aur ki photo lagana ya koi aur ban kar baat karna</li><li>Thagi, ya paise, OTP aur password maangna</li><li>18 saal se kam umar walon ka account banana</li></ul>
+    <p>Niyam todne par account band kiya ja sakta hai.</p>
+    <details id="privacy"><summary>Privacy ki jaankari</summary><p>Hum aapka email, naam, username, bio, interests, gender, birthday, country, intent, sheher, bhasha, photo, message, voice message, last seen aur message dekhne ka time Supabase par rakhte hain, taaki app chale. Naam, username, bio, interests, gender, umar, intent, country, sheher aur photo login kiye hue users ko dikh sakte hain. App chalane wala database mein message dekh sakta hai. "Account delete" se aapka data hata diya jaata hai. Umar doosron ko dikhti hai, janam tareekh sirf aapko. Har badlaav turant save hota hai.</p></details>
+  </div>
+  <button class="p" id="rok">Samajh gaya</button>
+</dialog>
 <dialog id="sheet">
   <h2 id="stitle"></h2>
   <div id="sbody"></div>
@@ -143,10 +162,7 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
   <form id="form" class="row"><button type="button" id="emo" aria-label="Emoji">☺</button><input id="text" class="grow" maxlength="1000" placeholder="Message likhiye" aria-label="Message" autocomplete="off"><button type="button" id="mic" aria-label="Voice message">🎤</button><button class="p" id="send" hidden>➤</button></form>
 </section>
 <dialog id="menu"></dialog>
-<details class="card"><summary>Niyam aur privacy</summary>
-<p>Sirf 18 saal ya zyada. Gaali, ashleel baat, dhamki aur thagi mana hai. Paise, OTP ya password kisi ko na dein.</p>
-<p>Hum aapka email, naam, username, bio, interests, gender, birthday, country, intent, sheher, bhasha, photo, message, voice message, last seen aur message dekhne ka time Supabase par rakhte hain, taaki app chale. Naam, username, bio, interests, gender, umar, intent, country, sheher aur photo login kiye hue users ko dikh sakte hain. App chalane wala database mein message dekh sakta hai. "Account delete" se aapka data hata diya jaata hai.</p>
-</details>
+
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
 <script>
@@ -640,7 +656,10 @@ $("pdone").onclick = () => { note(""); home(); };
 $("stback").onclick = $("blback").onclick = () => { note(""); home(); };
 $("reload").onclick = home;
 $("logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
-$("pinfo").onclick = () => menu([["Theek hai", () => {}]], el("p", "Har badlaav turant save hota hai. Umar doosron ko dikhti hai, janam tareekh sirf aapko. Looking for ki pasand sirf is phone par rehti hai."));
+const openRules = () => { $("rules").showModal(); $("rbody").scrollTop = 0; };
+$("pinfo").onclick = openRules;
+document.querySelectorAll(".rlink").forEach(x => x.onclick = openRules);
+$("rok").onclick = () => $("rules").close();
 async function setPhotos(list, removed) {
   const error = await saveProfile({ photo: list[0] || null, photos: list.slice(1) });
   if (!error && removed) await db.storage.from("avatars").remove([removed]);
