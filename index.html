@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BaatCheet: Edit Profile wali file, 31-12-2026; chat screen 01-01-2027 -->
+<!-- BaatCheet: Edit Profile wali file, 31-12-2026; chat screen aur side menu 01-01-2027 -->
 <html lang="hi-Latn">
 <head>
 <meta charset="utf-8">
@@ -20,8 +20,18 @@ textarea{font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(
 #pav{align-self:center}#pav .av{width:120px;height:120px;font-size:44px}
 .btn{align-self:center;border:1px solid var(--line);border-radius:10px;padding:10px 16px;cursor:pointer}
 small.bio{display:block;opacity:.75}
-#grid{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:80px;gap:8px}
-.slot{padding:0;overflow:hidden;font-size:28px;position:relative}.slot:first-child{grid-column:span 2;grid-row:span 2}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:104px;gap:8px}
+.slot{padding:0;overflow:hidden;position:relative}.slot:first-child{grid-column:span 2;grid-row:span 2}
+.slot b{position:absolute;top:6px;left:10px;z-index:1;text-shadow:0 0 4px var(--card)}
+.slot i{position:absolute;right:8px;bottom:8px;z-index:1;width:24px;height:24px;line-height:22px;border-radius:50%;background:var(--acc);color:var(--on);font-style:normal;font-weight:700}
+#rows{display:flex;flex-direction:column;gap:10px}#drawer hr{border:0;border-top:1px solid var(--line)}
+.group{background:var(--card);border-radius:16px;padding:10px 6px 2px}.group>small{display:block;padding:0 12px;opacity:.65}
+.group .field:last-child{border-bottom:0}
+#pdone{align-self:flex-end;position:sticky;bottom:16px;width:56px;height:56px;border-radius:18px;font-size:24px}
+#drawer{margin:0;height:100dvh;max-height:100dvh;width:82%;max-width:340px;border-radius:0 20px 20px 0;padding:0}
+#drawer[open]{animation:slide .25s ease-out}@keyframes slide{from{transform:translateX(-100%)}}
+#drawer .field{border:0}#drawer small{display:block;padding:12px 16px 4px;opacity:.65}
+#drawer .me-row{display:flex;gap:14px;align-items:center;width:100%;border:0;border-radius:0;text-align:left;padding:28px 16px;background:var(--bg)}
 .slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .field{display:flex;gap:12px;width:100%;text-align:left;border-radius:0;border-width:0 0 1px;background:none}
 .field span:last-child{margin-left:auto;opacity:.65;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:60%}
@@ -84,30 +94,35 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
   <small>Profile banakar aap neeche likhe niyam maante hain.</small>
 </section>
 <section id="home" hidden>
-  <div class="row"><strong class="grow">Chats</strong><button id="sbtn" aria-label="Khojein">🔍</button><button id="hmenu" aria-label="Menu">⋮</button></div>
+  <div class="row"><button id="burger" aria-label="Menu">☰</button><strong class="grow">Chats</strong><button id="sbtn" aria-label="Khojein">🔍</button></div>
   <input id="q" placeholder="Naam khojein" aria-label="Naam khojein" hidden>
   <div class="row"><button class="chip on" id="fall">All</button><button class="chip" id="funread">Unread</button></div>
   <div id="chats"></div>
   <button id="fab" class="p" aria-label="Naye log">＋</button>
 </section>
-<button id="myprofile" hidden></button>
 <section id="find" hidden>
   <div class="row"><button id="fback" aria-label="Wapas">←</button><strong class="grow">Naye log</strong><button id="refresh">Taaza karein</button></div>
   <div id="list"></div>
 </section>
 <section id="profile" hidden>
-  <div class="row"><button id="pback" aria-label="Wapas">←</button><strong class="grow">Edit Profile</strong></div>
-  <strong>Photos</strong>
+  <div class="row"><button id="pback" aria-label="Wapas">←</button><strong class="grow">Edit Profile</strong><button id="pinfo" aria-label="Jaankari">ⓘ</button></div>
   <div id="grid"></div>
   <input type="file" id="photo" accept="image/*" hidden>
   <div id="rows"></div>
-  <span>Interests</span>
-  <div id="tags"><button type="button">Music</button><button type="button">Sports</button><button type="button">Gaming</button><button type="button">Reading</button></div>
-  <details class="card"><summary>Settings</summary>
-    <div class="row"><input id="newpass" class="grow" type="password" placeholder="Naya password" aria-label="Naya password"><button id="changepass">Badlein</button></div>
-    <p><button id="del" class="danger">Account delete karein</button></p>
-  </details>
+  <button id="pdone" class="p" aria-label="Ho gaya">✓</button>
 </section>
+<section id="settings" hidden>
+  <div class="row"><button id="stback" aria-label="Wapas">←</button><strong class="grow">Settings</strong></div>
+  <div class="row"><input id="newpass" class="grow" type="password" placeholder="Naya password" aria-label="Naya password"><button id="changepass">Badlein</button></div>
+  <button id="reload">Taaza karein</button>
+  <button id="logout">Logout</button>
+  <button id="del" class="danger">Account delete karein</button>
+</section>
+<section id="blocked" hidden>
+  <div class="row"><button id="blback" aria-label="Wapas">←</button><strong class="grow">Blocked Users</strong></div>
+  <div id="blist"></div>
+</section>
+<dialog id="drawer"></dialog>
 <dialog id="sheet">
   <h2 id="stitle"></h2>
   <div id="sbody"></div>
@@ -129,7 +144,7 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
 <dialog id="menu"></dialog>
 <details class="card"><summary>Niyam aur privacy</summary>
 <p>Sirf 18 saal ya zyada. Gaali, ashleel baat, dhamki aur thagi mana hai. Paise, OTP ya password kisi ko na dein.</p>
-<p>Hum aapka email, naam, username, bio, interests, gender, birthday, country, sheher, bhasha, photo, message aur voice message Supabase par rakhte hain, taaki app chale. Naam, username, bio, interests, gender, country, sheher aur photo login kiye hue users ko dikh sakte hain. App chalane wala database mein message dekh sakta hai. "Account delete" se aapka data hata diya jaata hai.</p>
+<p>Hum aapka email, naam, username, bio, interests, gender, birthday, country, intent, sheher, bhasha, photo, message aur voice message Supabase par rakhte hain, taaki app chale. Naam, username, bio, interests, gender, umar, intent, country, sheher aur photo login kiye hue users ko dikh sakte hain. App chalane wala database mein message dekh sakta hai. "Account delete" se aapka data hata diya jaata hai.</p>
 </details>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
@@ -138,7 +153,7 @@ const db = supabase.createClient("https://rzezstkxyqklswmpiuxw.supabase.co", "sb
 const $ = id => document.getElementById(id);
 let me, other, seen = new Set(), channel;
 const note = t => $("note").textContent = t || "";
-const show = id => { ["auth","setup","home","find","profile","chat"].forEach(s => $(s).hidden = s !== id); document.body.classList.toggle("inchat", id === "chat"); };
+const show = id => { ["auth","setup","home","find","profile","settings","blocked","chat"].forEach(s => $(s).hidden = s !== id); document.body.classList.toggle("inchat", id === "chat"); };
 const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
 const check = r => { if (r.error) { note("Gadbad: " + r.error.message); throw r.error; } return r.data; };
 
@@ -175,10 +190,24 @@ async function find() {
   const n = ++turn;
   const people = check(await db.from("profiles").select("id,name,knows,photo,bio,interests").neq("id", me).limit(100));
   const reqs = check(await db.from("requests").select("*"));
+  const more_ = await db.from("profiles").select("id,gender").neq("id", me).limit(100);
+  const ageRows = await db.rpc("ages");
   if (n !== turn) return;
+  const gender = {}, years = {};
+  (more_.data || []).forEach(x => gender[x.id] = x.gender);
+  (ageRows.data || []).forEach(x => years[x.id] = x.age);
+  const want = prefs();
+  const fits = people.filter(p => {
+    if (reqs.some(q => q.from_id === p.id || q.to_id === p.id)) return true;
+    if (want.gender !== "Sab" && gender[p.id] !== want.gender) return false;
+    if (want.lang !== "Sab" && (p.knows === "hi" ? "Hindi" : "English") !== want.lang) return false;
+    if (want.photo && !p.photo) return false;
+    const y = years[p.id];
+    return y === undefined || (y >= want.min && y <= want.max);
+  });
   $("list").textContent = "";
-  if (!people.length) $("list").append(el("p", "Abhi koi aur nahi hai. Kisi ko link bhejiye."));
-  people.forEach(p => {
+  if (!fits.length) $("list").append(el("p", "Abhi koi nahi mila. Looking for badal kar dekhiye ya kisi ko link bhejiye."));
+  fits.forEach(p => {
     const r = reqs.find(q => q.from_id === p.id || q.to_id === p.id);
     const row = el("div", "", "row card"), btn = el("button", "", "p");
     const info = el("span", p.name + (p.knows === "hi" ? " (Hindi)" : " (English)"), "grow");
@@ -359,28 +388,6 @@ $("fall").onclick = () => filter(false);
 $("funread").onclick = () => filter(true);
 $("fab").onclick = () => { note(""); find(); };
 $("fback").onclick = () => { note(""); home(); };
-$("hmenu").onclick = () => menu([
-  ["👤 Mera profile", () => $("myprofile").click()],
-  ["Taaza karein", home],
-  ["Logout", async () => { await db.auth.signOut(); location.reload(); }]
-]);
-
-$("signup").onclick = async () => {
-  note("Ruko...");
-  const d = check(await db.auth.signUp({ email: $("email").value.trim(), password: $("pass").value }));
-  if (!d.session) return note("Email par confirm link dekhiye.");
-  note(""); start();
-};
-$("login").onclick = async () => {
-  note("Ruko...");
-  check(await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pass").value }));
-  note(""); start();
-};
-$("save").onclick = async () => {
-  if (!$("name").value.trim() || !$("adult").checked) return note("Naam likhiye aur 18+ par tick kijiye.");
-  check(await db.from("profiles").insert({ id: me, name: $("name").value.trim(), knows: $("knows").value, adult: true }));
-  note(""); start();
-};
 $("form").onsubmit = async e => {
   e.preventDefault();
   const typed = $("text").value.trim();
@@ -473,11 +480,45 @@ function field(label, value, action) {
   b.append(el("span", label), el("span", (value || "") + " ›"));
   return b;
 }
+const INTERESTS = ["Music","Sports","Gaming","Reading","Movies","Travel","Cooking","Fitness","Cricket","Football","Photography","Dancing","Art","Nature","Food","Shayari","Technology","Pets","Fashion","Study"];
+const INTENTS = ["Sirf baat", "Dosti", "Rishta", "Bhasha seekhna"];
+const age = () => { if (!birthday) return ""; const b = new Date(birthday), t = new Date(); return t.getFullYear() - b.getFullYear() - (t < new Date(t.getFullYear(), b.getMonth(), b.getDate()) ? 1 : 0); };
+let more = false;
+const prefs = () => Object.assign({ gender: "Sab", min: 18, max: 45, lang: "Sab", photo: false }, load("prefs", {}));
+function setPref(change) { keep("prefs", Object.assign(prefs(), change)); }
+function pickMany() {
+  const picked = new Set(prof.interests || []);
+  const buttons = INTERESTS.map(o => {
+    const b = el("button", o, picked.has(o) ? "on" : ""); b.type = "button";
+    b.onclick = () => {
+      if (picked.has(o)) picked.delete(o); else if (picked.size < 10) picked.add(o);
+      b.classList.toggle("on", picked.has(o));
+    };
+    return b;
+  });
+  sheet("Interests (10 tak)", buttons, () => saveProfile({ interests: [...picked] }));
+}
+function pickAge() {
+  const make = (label, value) => {
+    const x = document.createElement("select"); x.setAttribute("aria-label", label);
+    for (let v = 18; v <= 80; v++) x.append(new Option(label + " " + v, v));
+    x.value = value; return x;
+  };
+  const min = make("Kam se kam", prefs().min), max = make("Zyada se zyada", prefs().max);
+  sheet("Age range", [min, max], () => { if (+min.value > +max.value) return "Pehli umar chhoti rakhiye."; setPref({ min: +min.value, max: +max.value }); });
+}
+const lookingFor = after => [
+  field("Gender", prefs().gender, () => choose("Kise dhoondhna hai", ["Sab", "Male", "Female"], prefs().gender, v => { setPref({ gender: v }); after(); })),
+  field("Age range", prefs().min + " - " + prefs().max, () => { pickAge(); $("sheet").addEventListener("close", after, { once: true }); })
+];
+function group(title, nodes) { const g = el("div", "", "group"); g.append(el("small", title), ...nodes); return g; }
 function render() {
   const all = [prof.photo, ...(prof.photos || [])].filter(Boolean);
-  $("grid").replaceChildren(...[0,1,2,3,4].map(n => {
-    const b = el("button", "+", "slot"); b.type = "button"; b.setAttribute("aria-label", "Photo " + (n + 1));
-    if (all[n]) signed("avatars", all[n]).then(u => { if (!u) return; const i = document.createElement("img"); i.alt = ""; i.src = u; b.replaceChildren(i); });
+  $("grid").replaceChildren(...[0,1,2,3,4,5].map(n => {
+    const b = el("button", "", "slot"); b.type = "button"; b.setAttribute("aria-label", "Photo " + (n + 1));
+    const marks = () => [el("b", n + 1), el("i", all[n] ? "−" : "+")];
+    b.append(...marks());
+    if (all[n]) signed("avatars", all[n]).then(u => { if (!u) return; const i = document.createElement("img"); i.alt = ""; i.src = u; b.replaceChildren(i, ...marks()); });
     b.onclick = () => {
       slot = Math.min(n, all.length);
       if (!all[n]) return $("photo").click();
@@ -488,23 +529,82 @@ function render() {
     };
     return b;
   }));
-  $("rows").replaceChildren(
-    field("Name", prof.name, () => write("Name", "input", prof.name, 40, v => v ? saveProfile({ name: v }) : "Naam likhiye.")),
+  const extra = [
+    field("Interests", "Selection: " + (prof.interests || []).length + "/10", pickMany),
+    field("Intent", prof.intent, () => choose("Intent", INTENTS, prof.intent, v => saveProfile({ intent: v })))
+  ];
+  if (more) extra.push(
+    field("Bio", prof.bio, () => write("Bio", "textarea", prof.bio, 160, v => saveProfile({ bio: v }))),
     field("Username", prof.username, () => write("Username", "input", prof.username, 21, v => {
       v = v.replace(/^@/, "").toLowerCase();
       return /^[a-z0-9_.]{3,20}$/.test(v) ? saveProfile({ username: v }) : "3 se 20 akshar: a-z, 0-9, _ ya . (space nahi)";
     })),
-    field("Gender", prof.gender, () => choose("Gender", ["Male", "Female", "Default"], prof.gender, v => saveProfile({ gender: v }))),
-    field("Bio", prof.bio, () => write("Bio", "textarea", prof.bio, 160, v => saveProfile({ bio: v }))),
-    field("Birthday", birthday && birthday.split("-").reverse().join("/"), pickBirthday),
     field("Country", prof.country, () => choose("Select Country", COUNTRIES, prof.country, v => saveProfile(v === prof.country ? { country: v } : { country: v, region: null }))),
     field("Region", prof.region, () => {
       if (!prof.country) return note("Pehle Country chuniye.");
       if (prof.country === "India") choose("Select Region", CITIES, prof.region, v => saveProfile({ region: v }));
       else write("Region", "input", prof.region, 40, v => saveProfile({ region: v }));
-    })
+    }));
+  const toggle = el("button", more ? "Kam dikhayein ⌃" : "Aur dekhein ⌄", "field"); toggle.type = "button";
+  toggle.onclick = () => { more = !more; render(); };
+  $("rows").replaceChildren(
+    group("Profile Details", [
+      field("Nickname", prof.name, () => write("Nickname", "input", prof.name, 40, v => v ? saveProfile({ name: v }) : "Naam likhiye.")),
+      field("Gender", prof.gender, () => choose("Gender", ["Male", "Female", "Default"], prof.gender, v => saveProfile({ gender: v }))),
+      field("Meri umar", age(), pickBirthday)
+    ]),
+    group("Extra Details", [...extra, toggle]),
+    group("Looking for", [...lookingFor(render),
+      field("Bhasha", prefs().lang, () => choose("Bhasha", ["Sab", "Hindi", "English"], prefs().lang, v => { setPref({ lang: v }); })),
+      field("Sirf photo wale", prefs().photo ? "Haan" : "Nahi", () => { setPref({ photo: !prefs().photo }); render(); })
+    ])
   );
 }
+async function loadMine() {
+  prof = check(await db.from("profiles").select("name,photo,photos,username,bio,interests,gender,country,region").eq("id", me))[0];
+  const extra = await db.from("profiles").select("intent").eq("id", me);
+  prof.intent = extra.data && extra.data[0] ? extra.data[0].intent : null;
+  const own = check(await db.from("private_info").select("birthday").eq("id", me))[0];
+  birthday = own ? own.birthday : null;
+}
+async function openProfile() { note(""); more = false; await loadMine(); render(); show("profile"); }
+
+async function drawer() {
+  await loadMine();
+  const head = el("button", "", "me-row"), who = el("span", "", "grow");
+  who.append(el("strong", prof.name), document.createElement("br"), el("span", [prof.gender, age()].filter(Boolean).join(" · ")));
+  head.append(avatar(prof), who, el("span", "›"));
+  const go = (label, action) => { const b = el("button", label, "field"); b.type = "button"; b.onclick = () => { $("drawer").close(); action(); }; return b; };
+  head.onclick = () => { $("drawer").close(); openProfile(); };
+  const paint = () => $("drawer").replaceChildren(head, el("small", "Looking for"), ...lookingFor(paint), document.createElement("hr"),
+    go("👤 Edit Profile", openProfile), go("🚫 Blocked Users", showBlocked), go("⚙ Settings", () => { note(""); show("settings"); }));
+  paint();
+  if (!$("drawer").open) $("drawer").showModal();
+}
+async function showBlocked() {
+  note("");
+  const r = await db.from("blocks").select("blocked").eq("blocker", me);
+  if (r.error) return note("Gadbad: " + r.error.message);
+  const ids = r.data.map(x => x.blocked);
+  const names = {};
+  if (ids.length) (check(await db.from("profiles").select("id,name,photo").neq("id", me).limit(1000))).forEach(p => names[p.id] = p);
+  $("blist").textContent = "";
+  if (!ids.length) $("blist").append(el("p", "Aapne kisi ko block nahi kiya."));
+  ids.forEach(id => {
+    const p = names[id] || { name: "User" };
+    const row = el("div", "", "row card"), b = el("button", "Unblock");
+    b.onclick = async () => { check(await db.from("blocks").delete().eq("blocker", me).eq("blocked", id)); showBlocked(); };
+    row.append(avatar(p), el("span", p.name, "grow"), b); $("blist").append(row);
+  });
+  show("blocked");
+}
+$("burger").onclick = drawer;
+$("drawer").onclick = e => { const r = $("drawer").getBoundingClientRect(); if (e.clientX > r.right) $("drawer").close(); };
+$("pdone").onclick = () => { note(""); home(); };
+$("stback").onclick = $("blback").onclick = () => { note(""); home(); };
+$("reload").onclick = home;
+$("logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
+$("pinfo").onclick = () => menu([["Theek hai", () => {}]], el("p", "Har badlaav turant save hota hai. Umar doosron ko dikhti hai, janam tareekh sirf aapko. Looking for ki pasand sirf is phone par rehti hai."));
 async function setPhotos(list, removed) {
   const error = await saveProfile({ photo: list[0] || null, photos: list.slice(1) });
   if (!error && removed) await db.storage.from("avatars").remove([removed]);
@@ -545,20 +645,6 @@ $("del").onclick = async () => {
   }
   check(await db.rpc("delete_me"));
   await db.auth.signOut({ scope: "local" }); location.reload();
-};
-const tags = [...document.querySelectorAll("#tags button")];
-tags.forEach(b => b.onclick = async () => {
-  b.classList.toggle("on");
-  const error = await saveProfile({ interests: tags.filter(x => x.classList.contains("on")).map(x => x.textContent) });
-  if (error) { b.classList.toggle("on"); note(error); }
-});
-$("myprofile").onclick = async () => {
-  note("");
-  prof = check(await db.from("profiles").select("name,photo,photos,username,bio,interests,gender,country,region").eq("id", me))[0];
-  const own = check(await db.from("private_info").select("birthday").eq("id", me))[0];
-  birthday = own ? own.birthday : null;
-  tags.forEach(b => b.classList.toggle("on", (prof.interests || []).includes(b.textContent)));
-  render(); show("profile");
 };
 $("pback").onclick = () => { note(""); home(); };
 const oldBack = $("back").onclick;
