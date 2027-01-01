@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BaatCheet: English, settings screen, 02-01-2027 -->
+<!-- BaatCheet: English, ice breaker, disappearing, voice to text, feedback, 02-01-2027 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -89,6 +89,11 @@ main{overflow-x:clip}#settings h3{font-size:13px;opacity:.65;margin:14px 0 0}
 #pop label{display:flex;gap:14px;align-items:center;padding:10px 0}#pop input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--acc)}#pop p{white-space:pre-wrap}
 #pop .row{justify-content:flex-end}#pop .row button{border:0;background:none;color:var(--acc);font-weight:600}
 .wpnone{background:none}
+#timerbar{text-align:center;font-size:13px;padding:4px}
+#ice{display:flex;flex-direction:column;gap:6px;padding:6px 0}#ice button{text-align:left;font-size:14px;padding:8px 12px}
+.vt{display:block;font-size:13px;padding:4px 10px;margin-top:4px}.vtext{display:block;margin-top:4px;white-space:pre-wrap}
+.stars{display:flex;justify-content:center;gap:4px}#pop .stars button{border:0;background:none;font-size:34px;padding:2px;color:var(--acc)}
+#pop textarea{width:100%;box-sizing:border-box;font:inherit;border-radius:12px;padding:10px;background:none;color:inherit;border:1px solid var(--line)}
 .react{display:block;font-size:15px}.tick{font-size:12px;margin-left:4px;opacity:.55;letter-spacing:-3px}.tick.seen{opacity:1;color:#2196f3;font-weight:700}.day{align-self:center;font-size:12px;background:var(--card);border-radius:8px;padding:2px 10px}
 #emojis{display:flex;flex-wrap:wrap;gap:4px}#emojis[hidden]{display:none}#emojis button,.reacts button{font-size:22px;padding:4px 8px}
 #menu{width:100%}#menu>button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0}
@@ -203,7 +208,7 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
     <ul><li>Anything that sexualises children or puts them in danger</li><li>Hate speech, bullying, harassment, threats or violence</li></ul>
     <h3>Profile and chats</h3>
     <ul><li>Posting another person's photos or posing as someone else</li><li>Rude or unsuitable nicknames</li><li>Giving out phone numbers or social media accounts</li><li>Selling content or asking other users for money</li></ul>
-    <details id="privacy"><summary>Privacy information</summary><p>We store your email, name, username, bio, interests, gender, birthday, country, intent, city, language, photos, messages, voice messages, last seen and message read times on Supabase so the app can work. Signed-in users can see your name, username, bio, interests, gender, age, intent, country, city and photos. Only you can see your birthday. The person running the app can see messages in the database. "Delete account" removes your data. Every change is saved immediately.</p></details>
+    <details id="privacy"><summary>Privacy information</summary><p>We store your email, name, username, bio, interests, gender, birthday, country, intent, city, language, photos, messages, voice messages, last seen, message read times and your chat feedback on Supabase so the app can work. Signed-in users can see your name, username, bio, interests, gender, age, intent, country, city and photos. Only you can see your birthday. The person running the app can see messages in the database. "Delete account" removes your data. Every change is saved immediately.</p></details>
   </div>
   <p class="dim" id="rfoot">If you break these rules, your account may be suspended or banned for good.</p>
   <button class="p" id="rok">Got it</button>
@@ -222,10 +227,12 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
     <button id="fav" aria-label="Favourite">♡</button><button id="cmenu" aria-label="Menu">⋮</button>
   </div>
   <div id="selbar" class="row" hidden><strong class="grow" id="selcount"></strong><button id="selcopy">Copy</button><button id="seldel" class="danger">Delete</button><button id="selx">✕</button></div>
+  <div id="timerbar" class="dim" hidden></div>
   <div id="msgs"></div>
+  <div id="ice" hidden></div>
   <div id="replybar" class="row card" hidden><span class="grow" id="replytext"></span><button id="replyx" aria-label="Cancel reply">✕</button></div>
   <div id="emojis" hidden></div>
-  <form id="form" class="row"><button type="button" id="emo" aria-label="Emoji">☺</button><input id="text" class="grow" maxlength="1000" placeholder="Type a message" aria-label="Message" autocomplete="off"><button type="button" id="mic" aria-label="Voice message">🎤</button><button class="p" id="send" hidden>➤</button></form>
+  <form id="form" class="row"><button type="button" id="emo" aria-label="Emoji">☺</button><button type="button" id="icebtn" aria-label="Ice breaker">💡</button><input id="text" class="grow" maxlength="1000" placeholder="Type a message" aria-label="Message" autocomplete="off"><button type="button" id="mic" aria-label="Voice message">🎤</button><button class="p" id="send" hidden>➤</button></form>
 </section>
 <dialog id="menu"></dialog>
 
@@ -323,7 +330,8 @@ const dayOf = m => m.created_at ? new Date(m.created_at).toLocaleDateString([], 
 const split = body => { const n = body.indexOf("\n"); return body.startsWith("↪ ") && n > 0 ? [body.slice(2, n), body.slice(n + 1)] : ["", body]; };
 const visible = (m, partner) => m.id > (load("cleared", {})[partner] || 0);
 const fresh = m => { const days = load("autodel", 0); return !days || !m.created_at || Date.now() - new Date(m.created_at) < days * 864e5; };
-const shown = (m, partner) => visible(m, partner) && fresh(m) && !load("hidden", []).includes(m.id);
+const expired = m => !!m.expires_at && new Date(m.expires_at) <= Date.now();
+const shown = (m, partner) => visible(m, partner) && fresh(m) && !expired(m) && !load("hidden", []).includes(m.id);
 let person, replyTo = null, selected = null, lastDay = "", chatMsgs = [], homeTurn = 0, onlyUnread = false, rows = [];
 
 async function home() {
@@ -375,6 +383,7 @@ function draw(m) {
     const a = document.createElement("audio"); a.controls = true;
     d.append(document.createElement("br"), a);
     signed("voice", m.audio_path).then(u => { if (u) a.src = u; });
+    d.append(voiceText(m));
   }
   const mine = load("reacts", {})[m.id];
   if (mine) d.append(el("span", mine, "react"));
@@ -561,6 +570,8 @@ $("cmenu").onclick = () => menu([
   ["View profile", () => viewPerson(other, "chat")],
   ["Chat details", () => menu([["Close", () => {}]], el("p", `Messages: ${chatMsgs.length} (up to the last 200). First: ${chatMsgs.length ? dayOf(chatMsgs[0]) || "unknown" : "none yet"}`))],
   ["Wallpaper", pickWall],
+  ["Disappearing messages", pickTimer],
+  ["Give feedback", () => feedback(other)],
   ["Clear chat", () => ask("Messages in this chat will be removed from your phone.", "Clear", () => clearChat(false))],
   ["Delete chat", () => ask("This chat will be removed from your list.", "Delete", () => clearChat(true)), "danger"],
   ["Report", () => ask("Report this user?", "Report", async () => { check(await db.from("reports").insert({ reporter: me, reported: other, reason: "Reported from chat" })); note("Report sent."); })],
@@ -690,6 +701,121 @@ $("dl").onclick = async () => {
 };
 $("terms").onclick = () => $("rok").closest("dialog").showModal();
 $("logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
+// Ice breakers
+const ICE = ["What is the best thing that happened to you this week?", "Which food from your city should everyone try?",
+  "If you could visit any country tomorrow, where would you go?", "What song are you playing again and again these days?",
+  "What do you like to do on a free day?", "Can you teach me one word in your language?", "Tea or coffee, and why?",
+  "What was your dream job as a child?", "Which film can you watch many times?", "What is something you are learning right now?",
+  "Are you a morning person or a night person?", "What makes you laugh the most?", "What is the most beautiful place near you?",
+  "If you had one extra hour every day, what would you do?", "What is a festival you enjoy the most?", "Cricket, football or something else?"];
+function showIce() {
+  const box = $("ice"), picks = [...ICE].sort(() => Math.random() - 0.5).slice(0, 3);
+  const button = (label, action) => { const b = el("button", label); b.type = "button"; b.onclick = action; return b; };
+  box.replaceChildren(...picks.map(q => button(q, () => { $("text").value = q; box.hidden = true; toggleSend(); $("text").focus(); })),
+    button("↻ Show other questions", showIce));
+  box.hidden = false;
+}
+$("icebtn").onclick = () => { if ($("ice").hidden) showIce(); else $("ice").hidden = true; };
+
+// Disappearing messages
+const TIMERS = [[0, "Off"], [3600, "After 1 hour"], [86400, "After 24 hours"], [604800, "After 7 days"]];
+let timerSeconds = 0;
+const pair = partner => { const [a, b] = [me, partner].sort(); return { a, b }; };
+function paintTimer() {
+  $("timerbar").hidden = !timerSeconds;
+  $("timerbar").textContent = timerSeconds ? "⏳ New messages disappear " + labelOf(TIMERS, timerSeconds).toLowerCase() : "";
+}
+async function loadTimer() {
+  const id = other, k = pair(id);
+  const r = await db.from("chat_timers").select("seconds").eq("a", k.a).eq("b", k.b);
+  if (id !== other) return;
+  timerSeconds = (r.data && r.data[0] && r.data[0].seconds) || 0; paintTimer();
+}
+function pickTimer() {
+  const partner = other;
+  radios("Disappearing messages", TIMERS, timerSeconds, async v => {
+    const r = await db.from("chat_timers").upsert({ ...pair(partner), seconds: v });
+    if (r.error) return note("Could not save. Disappearing messages are not set up yet.");
+    if (partner === other) { timerSeconds = v; paintTimer(); }
+  });
+}
+function dropExpired() {
+  if (!chatMsgs.some(expired)) return;
+  chatMsgs = chatMsgs.filter(m => !expired(m)); redraw(); db.rpc("purge_expired");
+}
+setInterval(() => { if (chatOpen()) { dropExpired(); loadTimer(); } }, 15000);
+
+const openChat = open;
+open = async p => {
+  timerSeconds = 0; paintTimer(); $("ice").hidden = true;
+  db.rpc("purge_expired").then(() => {}, () => {});
+  await openChat(p);
+  if (other !== p.id) return;
+  loadTimer();
+  if (!chatMsgs.length) showIce();
+};
+
+// Voice to text (runs on the phone; the audio is not sent to another service)
+const SPEECH = [["hindi", "Hindi"], ["english", "English"], ["urdu", "Urdu"], ["bengali", "Bengali"], ["arabic", "Arabic"]];
+let speech = null;
+function loadSpeech() {
+  if (!speech) speech = import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1").then(t =>
+    t.pipeline("automatic-speech-recognition", "Xenova/whisper-base", { progress_callback: p => {
+      if (p.status === "progress" && /onnx/.test(p.file)) note("Downloading speech model (first time only)... " + Math.round(p.progress) + "%");
+    } })).catch(e => { speech = null; throw e; });
+  return speech;
+}
+async function transcribe(path, language) {
+  const url = await signed("voice", path), data = await (await fetch(url)).arrayBuffer();
+  const audio = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+  try {
+    const samples = (await audio.decodeAudioData(data)).getChannelData(0);
+    const run = await loadSpeech();
+    note("Converting to text...");
+    return (await run(samples, { language, task: "transcribe", chunk_length_s: 30 })).text.trim();
+  } finally { audio.close(); }
+}
+function voiceText(m) {
+  const box = el("span", ""), out = el("span", load("texts", {})[m.id] || "", "vtext"), b = el("button", "Aa Show text", "vt");
+  b.type = "button"; b.onpointerdown = e => e.stopPropagation();
+  b.onclick = e => {
+    e.stopPropagation();
+    radios("Language spoken in this message", SPEECH, load("speech", "hindi"), async language => {
+      keep("speech", language); b.disabled = true; out.textContent = "Please wait...";
+      try {
+        const text = await transcribe(m.audio_path, language) || "(No words found)";
+        const all = load("texts", {}); all[m.id] = text; keep("texts", all); out.textContent = text; note("");
+      } catch (err) { out.textContent = ""; note("Could not convert this message. Check your internet and try again."); }
+      b.disabled = false;
+    });
+  };
+  box.append(b, out); return box;
+}
+
+// Chat feedback
+function feedback(partner) {
+  let rating = 0;
+  const stars = el("div", "", "stars");
+  for (let i = 1; i <= 5; i++) {
+    const b = el("button", "☆"); b.type = "button"; b.setAttribute("aria-label", i + " stars");
+    b.onclick = () => { rating = i; [...stars.children].forEach((c, n) => c.textContent = n < i ? "★" : "☆"); };
+    stars.append(b);
+  }
+  const unsafe = document.createElement("input"); unsafe.type = "checkbox"; unsafe.id = "unsafe";
+  const row = el("label", ""); row.append(unsafe, el("span", "I felt unsafe or uncomfortable"));
+  const words = document.createElement("textarea"); words.rows = 3; words.maxLength = 500; words.placeholder = "Anything else? (optional)";
+  pop("How was this chat?", [el("p", "The other person will not see your answer."), stars, row, words], async () => {
+    if (!rating && !unsafe.checked) return note("Please choose stars to send feedback.");
+    const r = await db.from("feedback").insert({ about_id: partner, rating: rating || 1, unsafe: unsafe.checked, note: words.value.trim() });
+    if (unsafe.checked) {
+      const rep = await db.from("reports").insert({ reporter: me, reported: partner, reason: ("Felt unsafe: " + words.value.trim()).slice(0, 300) });
+      if (rep.error) return note("Error: " + rep.error.message);
+      return ask("Your report is sent. Do you also want to block this user?", "Block", async () => { check(await db.from("blocks").insert({ blocker: me, blocked: partner })); await home(); note("User blocked."); });
+    }
+    note(r.error ? "Could not send. Feedback is not set up yet." : "Thank you for your feedback.");
+  });
+}
+
 $("form").onsubmit = async e => {
   e.preventDefault();
   const typed = $("text").value.trim();
@@ -697,7 +823,7 @@ $("form").onsubmit = async e => {
   const quote = replyTo ? "↪ " + split(replyTo.body)[1].replace(/\n/g, " ").slice(0, 60) + "\n" : "";
   const to = other;
   const d = check(await db.from("messages").insert({ sender: me, receiver: to, body: (quote + typed).slice(0, 1000) }).select().single());
-  $("text").value = ""; sendTyping(false); toggleSend(); setReply(null); $("emojis").hidden = true; draw(d);
+  $("text").value = ""; $("ice").hidden = true; sendTyping(false); toggleSend(); setReply(null); $("emojis").hidden = true; draw(d);
 };
 $("back").onclick = home;
 $("refresh").onclick = find;
@@ -952,7 +1078,12 @@ $("del").onclick = async () => {
 };
 $("pback").onclick = () => { note(""); home(); };
 const oldBack = $("back").onclick;
-$("back").onclick = () => { stopRec(); note(""); oldBack(); };
+$("back").onclick = () => {
+  const partner = other, done = load("rated", []);
+  const talked = chatMsgs.length >= 10 && chatMsgs.some(m => m.sender === me) && chatMsgs.some(m => m.sender === partner);
+  stopRec(); note(""); oldBack();
+  if (talked && !done.includes(partner)) { keep("rated", done.concat(partner)); feedback(partner); }
+};
 start();
 </script>
 </body>
