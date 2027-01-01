@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BaatCheet: English, login page, 02-01-2027 -->
+<!-- BaatCheet: English, login page with Facebook, 02-01-2027 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -72,7 +72,7 @@ body.onauth header,body.onauth main>details{display:none}
 #hero{margin:auto 0}#hero img{width:72px;height:72px;border-radius:20px}#hero h1{font-size:34px}#hero p{margin:0;opacity:.8}
 .agree,.foot{opacity:.75}.agree .rlink{display:inline;min-height:0;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline}
 .pill{position:relative;border-radius:30px;min-height:52px;font-weight:600}.pill b{position:absolute;left:20px}
-#emailbox{display:flex;flex-direction:column;gap:10px}#emailbox[hidden],#google[hidden],#wait[hidden]{display:none}
+#emailbox{display:flex;flex-direction:column;gap:10px}#emailbox[hidden],#wait[hidden]{display:none}
 #wait{position:fixed;inset:0;z-index:9;background:#0007;display:flex;align-items:center;justify-content:center}
 #wait div{display:flex;gap:14px;align-items:center;background:var(--card);padding:18px 24px;border-radius:20px}
 #wait i{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:spin .8s linear infinite}
@@ -107,7 +107,8 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
   <button id="amenu" aria-label="Menu">⋮</button>
   <div id="hero"><img src="icon-192.png" alt=""><h1>BaatCheet</h1><p>Chat, learn languages<br>and meet new friends.</p></div>
   <small class="agree">By continuing, you confirm you are 18 or older, agree not to share inappropriate content and accept our <button type="button" class="rlink">Privacy Policy &amp; Terms of Use</button>.</small>
-  <button class="pill" id="google" hidden><b>G</b><span>Continue with Google</span></button>
+  <button class="pill" id="facebook"><b>f</b><span>Continue with Facebook</span></button>
+  <button class="pill" id="google"><b>G</b><span>Continue with Google</span></button>
   <button class="pill" id="useemail"><b>✉</b><span>Continue with Email</span></button>
   <div id="emailbox" hidden>
     <input id="email" type="email" placeholder="Email" aria-label="Email" autocomplete="email">
@@ -116,7 +117,7 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
     <button class="pill" id="signup">Create new account</button>
     <small>Remember your password. "Forgot password" is not available yet.</small>
   </div>
-  <small class="foot">Your email is never shown to other users.</small>
+  <small class="foot">Your email is never shown to other users. We never post anything to your Facebook or Google account.</small>
 </section>
 <div id="wait" role="status" hidden><div><i></i>Please wait…</div></div>
 <section id="setup" hidden>
@@ -569,14 +570,17 @@ $("save").onclick = () => busy(async () => {
   check(await db.from("profiles").insert({ id: me, name: $("name").value.trim(), knows: $("knows").value, adult: true }));
   await start();
 });
-$("google").onclick = () => busy(async () => {
-  check(await db.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } } }));
+let providers = null;
+const social = (provider, label, extra) => busy(async () => {
+  if (providers && !providers[provider]) return note(label + " login is coming soon. Please use Email for now.");
+  check(await db.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname, ...extra } }));
 });
+$("google").onclick = () => social("google", "Google", { queryParams: { prompt: "select_account" } });
+$("facebook").onclick = () => social("facebook", "Facebook", {});
 $("useemail").onclick = () => { $("emailbox").hidden = !$("emailbox").hidden; };
 $("amenu").onclick = () => menu([["Rules and privacy", () => $("rok").closest("dialog").showModal()], ["Close", () => {}]]);
-// Google button sirf tab dikhta hai jab Supabase mein Google chalu ho
 fetch("https://rzezstkxyqklswmpiuxw.supabase.co/auth/v1/settings", { headers: { apikey: "sb_publishable_rQgpnH-ilNwSEdqPf73egw_PIyPnDJc" } })
-  .then(r => r.json()).then(x => { $("google").hidden = !(x.external && x.external.google); }).catch(() => {});
+  .then(r => r.json()).then(x => { providers = x.external || null; }).catch(() => {});
 window.addEventListener("pageshow", () => { $("wait").hidden = true; });
 $("form").onsubmit = async e => {
   e.preventDefault();
