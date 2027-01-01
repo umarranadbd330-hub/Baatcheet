@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BaatCheet: English, typing and online dot, 01-01-2027 -->
+<!-- BaatCheet: English, profile view, 01-01-2027 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -60,6 +60,12 @@ body.inchat #chat{height:calc(100dvh - 64px)}
 .quote{display:block;border-left:3px solid var(--acc);padding-left:6px;opacity:.75;font-size:13px}
 .avwrap{position:relative;flex:none}.dot{position:absolute;right:0;bottom:2px;width:12px;height:12px;border-radius:50%;background:#2ecc71;border:2px solid var(--bg)}
 .item small.istyping{color:var(--acc);opacity:1}
+#vphotos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;border-radius:18px}
+#vphotos>*{flex:0 0 100%;aspect-ratio:1;scroll-snap-align:center;border-radius:18px;object-fit:cover;width:100%}
+#vphotos>span{display:flex;align-items:center;justify-content:center;background:var(--card);font-size:96px}
+#vcount{text-align:center;opacity:.65}#vinfo{display:flex;flex-direction:column;gap:10px}
+#vinfo .group{padding:12px 16px}#vinfo .group small{padding:0}#vinfo p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tap{cursor:pointer}
 .react{display:block;font-size:15px}.tick{font-size:12px;margin-left:4px;opacity:.55;letter-spacing:-3px}.tick.seen{opacity:1;color:#2196f3;font-weight:700}.day{align-self:center;font-size:12px;background:var(--card);border-radius:8px;padding:2px 10px}
 #emojis{display:flex;flex-wrap:wrap;gap:4px}#emojis[hidden]{display:none}#emojis button,.reacts button{font-size:22px;padding:4px 8px}
 #menu{width:100%}#menu>button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0}
@@ -132,6 +138,12 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
   <div class="row"><button id="blback" aria-label="Back">←</button><strong class="grow">Blocked Users</strong></div>
   <div id="blist"></div>
 </section>
+<section id="person" hidden>
+  <div class="row"><button id="vback" aria-label="Back">←</button><strong class="grow" id="vtitle"></strong></div>
+  <div id="vphotos"></div>
+  <small id="vcount"></small>
+  <div id="vinfo"></div>
+</section>
 <dialog id="drawer"></dialog>
 <dialog id="rules" aria-labelledby="rtitle">
   <span id="grip"></span>
@@ -177,7 +189,7 @@ const db = supabase.createClient("https://rzezstkxyqklswmpiuxw.supabase.co", "sb
 const $ = id => document.getElementById(id);
 let me, other, seen = new Set(), channel;
 const note = t => $("note").textContent = t || "";
-const show = id => { ["auth","setup","home","find","profile","settings","blocked","chat"].forEach(s => $(s).hidden = s !== id); document.body.classList.toggle("inchat", id === "chat"); };
+const show = id => { ["auth","setup","home","find","profile","settings","blocked","person","chat"].forEach(s => $(s).hidden = s !== id); document.body.classList.toggle("inchat", id === "chat"); };
 const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
 const check = r => { if (r.error) { note("Error: " + r.error.message); throw r.error; } return r.data; };
 
@@ -238,7 +250,10 @@ async function find() {
     const info = el("span", p.name + (p.knows === "hi" ? " (Hindi)" : " (English)"), "grow");
     const extra = [p.bio, (p.interests || []).join(", ")].filter(Boolean).join(" • ");
     if (extra) info.append(el("small", extra, "bio"));
-    row.append(avatar(p), info, btn);
+    const pic = avatar(p);
+    pic.classList.add("tap"); info.classList.add("tap");
+    pic.onclick = info.onclick = () => viewPerson(p.id, "find");
+    row.append(pic, info, btn);
     if (!r) {
       btn.textContent = "Send request";
       btn.onclick = async () => { btn.disabled = true; check(await db.from("requests").insert({ from_id: me, to_id: p.id })); find(); };
@@ -379,6 +394,43 @@ function sendTyping(on) {
   outbox.send({ type: "broadcast", event: "typing", payload: { from: me, on } });
 }
 setInterval(() => { if (me && !$("home").hidden && document.visibilityState === "visible") home(); }, 30000);
+let viewFrom = "chat", viewTurn = 0;
+async function viewPerson(id, from) {
+  note(""); viewFrom = from; const n = ++viewTurn;
+  const p = check(await db.from("profiles").select("id,name,photo,photos,bio,interests,username,gender,country,region").eq("id", id))[0];
+  const extra = await db.from("profiles").select("intent").eq("id", id);
+  const ages = await db.rpc("ages");
+  if (n !== viewTurn || !p) return;
+  const age = (ages.data || []).find(x => x.id === id);
+  const intent = extra.data && extra.data[0] && extra.data[0].intent;
+  $("vtitle").textContent = p.name + (age ? ", " + age.age : "");
+  const paths = [p.photo, ...(p.photos || [])].filter(Boolean);
+  const boxes = paths.map(() => el("span", "…"));
+  $("vphotos").replaceChildren(...(boxes.length ? boxes : [el("span", p.name.slice(0, 1).toUpperCase())]));
+  $("vphotos").scrollLeft = 0;
+  paths.forEach((path, i) => signed("avatars", path).then(u => {
+    if (!u || n !== viewTurn) return;
+    const img = document.createElement("img"); img.alt = "Photo " + (i + 1); img.src = u; boxes[i].replaceWith(img);
+  }));
+  $("vcount").textContent = paths.length > 1 ? paths.length + " photos · swipe to see more" : "";
+  const block = (title, text) => { const g = el("div", "", "group"); g.append(el("small", title), el("p", text)); return g; };
+  $("vinfo").replaceChildren(...[
+    ["About", p.bio],
+    ["Username", p.username && "@" + p.username],
+    ["Gender", p.gender !== "Default" && p.gender],
+    ["Lives in", [p.region, p.country].filter(Boolean).join(", ")],
+    ["Looking for", intent],
+    ["Interests", (p.interests || []).join(" · ")]
+  ].filter(x => x[1]).map(x => block(x[0], x[1])));
+  show("person"); scrollTo(0, 0);
+}
+$("vback").onclick = () => {
+  note(""); viewTurn++;
+  if (viewFrom === "find") return find();
+  show("chat"); sendSeen(); lastSeen();
+};
+$("cav").className = "tap"; $("who").parentNode.classList.add("tap");
+$("cav").onclick = $("who").parentNode.onclick = () => viewPerson(other, "chat");
 function redraw() {
   const all = chatMsgs; chatMsgs = []; seen = new Set(); lastDay = ""; $("msgs").textContent = "";
   all.forEach(draw);
@@ -454,7 +506,7 @@ $("fav").onclick = () => {
   $("fav").textContent = on ? "♥" : "♡";
 };
 $("cmenu").onclick = () => menu([
-  ["View profile", () => menu([["Close", () => {}]], el("p", [person.name, person.username && "@" + person.username, person.gender, person.bio, (person.interests || []).join(", "), [person.region, person.country].filter(Boolean).join(", ")].filter(Boolean).join("\n")))],
+  ["View profile", () => viewPerson(other, "chat")],
   ["Chat details", () => menu([["Close", () => {}]], el("p", `Messages: ${chatMsgs.length} (up to the last 200). First: ${chatMsgs.length ? dayOf(chatMsgs[0]) || "unknown" : "none yet"}`))],
   ["Wallpaper", () => menu(["Dots", "Green", "Cream", "Blue"].map((w, i) => [w, () => { keep("wall", i); $("msgs").className = "wp" + i; }]))],
   ["Clear chat", () => ask("Messages in this chat will be removed from your phone.", "Clear", () => clearChat(false))],
