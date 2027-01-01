@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BaatCheet: English, login page with Facebook, 02-01-2027 -->
+<!-- BaatCheet: English, settings screen, 02-01-2027 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -11,6 +11,7 @@
 <style>
 :root{color-scheme:light dark;--bg:#f3f7f6;--card:#fff;--fg:#10211f;--acc:#0b7a6e;--on:#fff;--line:#d5e3e0}
 @media (prefers-color-scheme:dark){:root{--bg:#0e1716;--card:#182523;--fg:#e8f2f0;--acc:#3cc4b2;--on:#06211d;--line:#2a3d3a}}
+:root[data-theme=light]{color-scheme:light;--bg:#f3f7f6;--card:#fff;--fg:#10211f;--acc:#0b7a6e;--on:#fff;--line:#d5e3e0}:root[data-theme=dark]{color-scheme:dark;--bg:#0e1716;--card:#182523;--fg:#e8f2f0;--acc:#3cc4b2;--on:#06211d;--line:#2a3d3a}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
 main{max-width:420px;margin:auto;padding:16px}
 h1{color:var(--acc);margin:0 0 8px}
@@ -77,6 +78,17 @@ body.onauth header,body.onauth main>details{display:none}
 #wait div{display:flex;gap:14px;align-items:center;background:var(--card);padding:18px 24px;border-radius:20px}
 #wait i{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
+#settings{animation:inr .25s ease-out}@keyframes inr{from{transform:translateX(100%)}}
+main{overflow-x:clip}#settings h3{font-size:13px;opacity:.65;margin:14px 0 0}
+.set{display:flex;gap:16px;align-items:center;width:100%;text-align:left;border:0;background:none;border-radius:0;padding:8px 0;cursor:pointer}
+.set i{font-style:normal;width:24px;text-align:center;flex:none;opacity:.7}.set span{flex:1;min-width:0}.set b{display:block;font-weight:500}.set small{display:block;opacity:.65}
+.sw{appearance:none;width:48px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none;margin:0;padding:0}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+.sw:checked{background:var(--acc)}.sw:checked::after{left:24px}
+#pop{margin:auto;width:min(340px,90%);border-radius:24px}#pop h2{font-size:22px;text-align:left}
+#pop label{display:flex;gap:14px;align-items:center;padding:10px 0}#pop input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--acc)}#pop p{white-space:pre-wrap}
+#pop .row{justify-content:flex-end}#pop .row button{border:0;background:none;color:var(--acc);font-weight:600}
+.wpnone{background:none}
 .react{display:block;font-size:15px}.tick{font-size:12px;margin-left:4px;opacity:.55;letter-spacing:-3px}.tick.seen{opacity:1;color:#2196f3;font-weight:700}.day{align-self:center;font-size:12px;background:var(--card);border-radius:8px;padding:2px 10px}
 #emojis{display:flex;flex-wrap:wrap;gap:4px}#emojis[hidden]{display:none}#emojis button,.reacts button{font-size:22px;padding:4px 8px}
 #menu{width:100%}#menu>button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0}
@@ -148,11 +160,25 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
 </section>
 <section id="settings" hidden>
   <div class="row"><button id="stback" aria-label="Back">←</button><strong class="grow">Settings</strong></div>
+  <h3>Display</h3>
+  <button type="button" class="set" id="theme"><i>☾</i><span><b>Theme</b><small id="themesub"></small></span></button>
+  <button type="button" class="set" id="wall"><i>▧</i><span><b>Wallpaper</b><small id="wallsub"></small></span></button>
+  <h3>Messages</h3>
+  <label class="set"><i>✓</i><span><b>Read receipts</b><small>If you turn this off, you will not see read receipts from others either.</small></span><input type="checkbox" id="receipts" role="switch" class="sw"></label>
+  <h3>Conversations</h3>
+  <button type="button" class="set" id="autodel"><i>⌛</i><span><b>Automatically delete old conversations</b><small id="autodelsub"></small></span></button>
+  <h3>Discovery</h3>
+  <label class="set"><i>🌐</i><span><b>Show me in Discovery</b><small>When off, new people will not see you. Your current chats stay.</small></span><input type="checkbox" id="discover" role="switch" class="sw"></label>
+  <h3>Privacy and safety</h3>
+  <label class="set"><i>👁</i><span><b>Don&#39;t share last seen</b><small>If you turn this on, you will not see other people&#39;s last seen.</small></span><input type="checkbox" id="hideseen" role="switch" class="sw"></label>
+  <button type="button" class="set" id="csae"><i>🛡</i><span><b>Child safety policy</b><small id="csaesub">Child sexual abuse and exploitation (CSAE)</small></span></button>
+  <button type="button" class="set" id="dl"><i>⬇</i><span><b>Download account data</b><small id="dlsub">A copy of your profile and messages</small></span></button>
+  <button type="button" class="set" id="terms"><i>📄</i><span><b>Privacy Policy &amp; Terms of Use</b><small id="termssub"></small></span></button>
+  <h3>My account</h3>
   <div class="row"><input id="newpass" class="grow" type="password" placeholder="New password" aria-label="New password"><button id="changepass">Change</button></div>
-  <label class="row"><input type="checkbox" id="showseen"> Show my last seen</label>
-  <button id="reload">Refresh</button>
-  <button id="logout">Logout</button>
-  <button id="del" class="danger">Delete account</button>
+  <button class="danger" id="del">Delete account</button>
+  <button type="button" class="set" id="logout"><i>↪</i><span><b>Logout</b><small id="logoutsub"></small></span></button>
+  <small class="dim" style="text-align:center">BaatCheet version 1.0</small>
 </section>
 <section id="blocked" hidden>
   <div class="row"><button id="blback" aria-label="Back">←</button><strong class="grow">Blocked Users</strong></div>
@@ -165,6 +191,7 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
   <div id="vinfo"></div>
 </section>
 <dialog id="drawer"></dialog>
+<dialog id="pop"></dialog>
 <dialog id="rules" aria-labelledby="rtitle">
   <span id="grip"></span>
   <div id="rbody">
@@ -249,6 +276,8 @@ async function find() {
   const reqs = check(await db.from("requests").select("*"));
   const more_ = await db.from("profiles").select("id,gender").neq("id", me).limit(100);
   const ageRows = await db.rpc("ages");
+  const disc = await db.from("profiles").select("id,discoverable").neq("id", me).limit(100);
+  const off = new Set((disc.data || []).filter(x => x.discoverable === false).map(x => x.id));
   if (n !== turn) return;
   const gender = {}, years = {};
   (more_.data || []).forEach(x => gender[x.id] = x.gender);
@@ -256,6 +285,7 @@ async function find() {
   const want = prefs();
   const fits = people.filter(p => {
     if (reqs.some(q => q.from_id === p.id || q.to_id === p.id)) return true;
+    if (off.has(p.id)) return false;
     if (want.gender !== "All" && gender[p.id] !== want.gender) return false;
     if (want.lang !== "All" && (p.knows === "hi" ? "Hindi" : "English") !== want.lang) return false;
     if (want.photo && !p.photo) return false;
@@ -292,7 +322,8 @@ const time = m => m.created_at ? new Date(m.created_at).toLocaleTimeString([], {
 const dayOf = m => m.created_at ? new Date(m.created_at).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "";
 const split = body => { const n = body.indexOf("\n"); return body.startsWith("↪ ") && n > 0 ? [body.slice(2, n), body.slice(n + 1)] : ["", body]; };
 const visible = (m, partner) => m.id > (load("cleared", {})[partner] || 0);
-const shown = (m, partner) => visible(m, partner) && !load("hidden", []).includes(m.id);
+const fresh = m => { const days = load("autodel", 0); return !days || !m.created_at || Date.now() - new Date(m.created_at) < days * 864e5; };
+const shown = (m, partner) => visible(m, partner) && fresh(m) && !load("hidden", []).includes(m.id);
 let person, replyTo = null, selected = null, lastDay = "", chatMsgs = [], homeTurn = 0, onlyUnread = false, rows = [];
 
 async function home() {
@@ -307,7 +338,7 @@ async function home() {
   const read = load("read", {}), favs = load("favs", []), gone = load("deleted", []);
   rows = people.filter(p => reqs.some(q => q.status === "accepted" && (q.from_id === p.id || q.to_id === p.id))).map(p => {
     const list = msgs.filter(m => (m.sender === p.id || m.receiver === p.id) && shown(m, p.id));
-    return { p, last: list[0], unread: list.filter(m => m.sender === p.id && m.id > (read[p.id] || 0)).length, fav: favs.includes(p.id), online: online.has(p.id) };
+    return { p, last: list[0], unread: list.filter(m => m.sender === p.id && m.id > (read[p.id] || 0)).length, fav: favs.includes(p.id), online: load("showseen", true) && online.has(p.id) };
   }).filter(r => r.last || !gone.includes(r.p.id));
   rows.sort((a, b) => (b.fav - a.fav) || ((b.last ? b.last.id : 0) - (a.last ? a.last.id : 0)));
   listChats();
@@ -356,6 +387,7 @@ function draw(m) {
   $("msgs").append(d); $("msgs").scrollTop = $("msgs").scrollHeight;
 }
 function tick(m) {
+  if (!load("receipts", true)) m = { ...m, read_at: null };
   const t = el("span", m.read_at ? "✓✓" : "✓", m.read_at ? "tick seen" : "tick");
   t.title = m.read_at ? "Seen" : "Sent";
   return t;
@@ -368,9 +400,10 @@ function updated(m) {
   if (t) t.replaceWith(tick(old));
 }
 const chatOpen = () => !$("chat").hidden && document.visibilityState === "visible";
-async function sendSeen() { if (chatOpen()) await db.rpc("mark_read", { partner: other }); }
+async function sendSeen() { if (chatOpen() && load("receipts", true)) await db.rpc("mark_read", { partner: other }); }
 async function ping() { if (me && document.visibilityState === "visible") await db.rpc("ping", { visible: load("showseen", true) }); }
 async function lastSeen() {
+  if (!load("showseen", true)) return $("seenat").textContent = "";
   const id = other, r = await db.from("profiles").select("last_seen").eq("id", id);
   if (id !== other) return;
   const at = r.data && r.data[0] && r.data[0].last_seen;
@@ -387,7 +420,6 @@ async function refreshTicks() {
 }
 setInterval(() => { ping(); if (chatOpen()) { lastSeen(); refreshTicks(); } }, 30000);
 document.addEventListener("visibilitychange", () => { ping(); if (chatOpen()) { sendSeen(); lastSeen(); refreshTicks(); } });
-$("showseen").onchange = () => { keep("showseen", $("showseen").checked); ping(); };
 const typers = {};
 let inbox, outbox, lastSent = 0;
 function paintTyping() {
@@ -459,7 +491,7 @@ async function open(p) {
   other = p.id; person = p; seen = new Set(); chatMsgs = []; lastDay = ""; note("");
   setReply(null); select(false); $("emojis").hidden = true;
   $("who").textContent = p.name; $("cav").replaceChildren(avatar(p)); $("msgs").textContent = "";
-  $("msgs").className = "wp" + load("wall", 0);
+  paintWall();
   $("fav").textContent = load("favs", []).includes(p.id) ? "♥" : "♡";
   $("seenat").textContent = ""; show("chat"); lastSeen(); openOutbox(p.id); paintTyping();
   const msgs = check(await db.from("messages").select("*")
@@ -528,7 +560,7 @@ $("fav").onclick = () => {
 $("cmenu").onclick = () => menu([
   ["View profile", () => viewPerson(other, "chat")],
   ["Chat details", () => menu([["Close", () => {}]], el("p", `Messages: ${chatMsgs.length} (up to the last 200). First: ${chatMsgs.length ? dayOf(chatMsgs[0]) || "unknown" : "none yet"}`))],
-  ["Wallpaper", () => menu(["Dots", "Green", "Cream", "Blue"].map((w, i) => [w, () => { keep("wall", i); $("msgs").className = "wp" + i; }]))],
+  ["Wallpaper", pickWall],
   ["Clear chat", () => ask("Messages in this chat will be removed from your phone.", "Clear", () => clearChat(false))],
   ["Delete chat", () => ask("This chat will be removed from your list.", "Delete", () => clearChat(true)), "danger"],
   ["Report", () => ask("Report this user?", "Report", async () => { check(await db.from("reports").insert({ reporter: me, reported: other, reason: "Reported from chat" })); note("Report sent."); })],
@@ -582,6 +614,82 @@ $("amenu").onclick = () => menu([["Rules and privacy", () => $("rok").closest("d
 fetch("https://rzezstkxyqklswmpiuxw.supabase.co/auth/v1/settings", { headers: { apikey: "sb_publishable_rQgpnH-ilNwSEdqPf73egw_PIyPnDJc" } })
   .then(r => r.json()).then(x => { providers = x.external || null; }).catch(() => {});
 window.addEventListener("pageshow", () => { $("wait").hidden = true; });
+function pop(title, body, ok) {
+  const d = $("pop"), h = el("h2", title), bar = el("div", "", "row");
+  const button = (label, action) => { const b = el("button", label); b.type = "button"; b.onclick = action; return b; };
+  if (ok) bar.append(button("Cancel", () => d.close()), button("OK", () => { d.close(); ok(); }));
+  else bar.append(button("Close", () => d.close()));
+  d.replaceChildren(h, ...body, bar); d.showModal();
+}
+function radios(title, options, current, save) {
+  let picked = current;
+  pop(title, options.map(([value, label]) => {
+    const l = el("label", ""), r = document.createElement("input");
+    r.type = "radio"; r.name = "pick"; r.checked = value === current; r.onchange = () => picked = value;
+    l.append(r, el("span", label)); return l;
+  }), () => save(picked));
+}
+const THEMES = [["dark", "Dark"], ["light", "Light"], ["", "System default"]];
+const AGES = [[0, "Never"], [7, "After 7 days"], [30, "After 30 days"], [90, "After 90 days"]];
+const WALLS = [[0, "Default"], ["none", "None"], [1, "Green"], [2, "Cream"], [3, "Blue"], ["img", "Photo from gallery"]];
+const labelOf = (list, v) => (list.find(x => x[0] === v) || list[0])[1];
+function applyTheme() {
+  let t = ""; try { t = localStorage.getItem("bc:theme") || ""; } catch (e) {}
+  if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  return t;
+}
+applyTheme();
+function paintWall() {
+  const w = load("wall", 0), box = $("msgs"), img = w === "img" && load("wallimg", "");
+  box.className = img ? "" : w === "none" ? "wpnone" : "wp" + (w === "img" ? 0 : w);
+  box.style.background = img ? `url(${img}) center/cover` : "";
+}
+function pickWall() {
+  radios("Wallpaper", WALLS, load("wall", 0), v => {
+    if (v !== "img") { keep("wall", v); paintWall(); return paintSettings(); }
+    const f = document.createElement("input"); f.type = "file"; f.accept = "image/*";
+    f.onchange = async () => {
+      const bmp = await createImageBitmap(f.files[0]), k = Math.min(1, 1000 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas"); c.width = bmp.width * k; c.height = bmp.height * k;
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      keep("wallimg", c.toDataURL("image/jpeg", 0.7)); keep("wall", "img"); paintWall(); paintSettings();
+    };
+    f.click();
+  });
+}
+function paintSettings() {
+  $("themesub").textContent = labelOf(THEMES, applyTheme());
+  $("wallsub").textContent = labelOf(WALLS, load("wall", 0));
+  $("autodelsub").textContent = load("autodel", 0) ? labelOf(AGES, load("autodel", 0)) + " (on this phone)" : "Old conversations will not be deleted";
+  $("receipts").checked = load("receipts", true);
+  $("hideseen").checked = !load("showseen", true);
+}
+async function openSettings() {
+  note(""); paintSettings(); show("settings"); scrollTo(0, 0);
+  const r = await db.from("profiles").select("discoverable").eq("id", me);
+  $("discover").checked = !(r.data && r.data[0] && r.data[0].discoverable === false);
+}
+$("theme").onclick = () => radios("Theme", THEMES, applyTheme(), v => { try { localStorage.setItem("bc:theme", v); } catch (e) {} paintSettings(); });
+$("wall").onclick = pickWall;
+$("autodel").onclick = () => radios("Delete old conversations", AGES, load("autodel", 0), v => { keep("autodel", v); paintSettings(); });
+$("receipts").onchange = () => keep("receipts", $("receipts").checked);
+$("hideseen").onchange = () => { keep("showseen", !$("hideseen").checked); ping(); };
+$("discover").onchange = async () => {
+  const r = await db.from("profiles").update({ discoverable: $("discover").checked }).eq("id", me);
+  if (r.error) { $("discover").checked = !$("discover").checked; note("Error: " + r.error.message); }
+};
+$("csae").onclick = () => pop("Child safety policy", [el("p", "BaatCheet is only for adults aged 18 or older.\n\nWe do not allow any content or behaviour that sexually abuses, exploits or endangers children. This includes images, messages, grooming and links.\n\nTo report someone, open the chat, tap ⋮ and choose Report. Accounts that break this policy are removed, and illegal material is reported to the authorities.")]);
+$("dl").onclick = async () => {
+  note("Preparing your data...");
+  const profile = check(await db.from("profiles").select("name,username,bio,interests,gender,country,region,photo,photos").eq("id", me));
+  const own = await db.from("private_info").select("birthday").eq("id", me);
+  const messages = check(await db.from("messages").select("*").or(`sender.eq.${me},receiver.eq.${me}`).order("id", { ascending: true }).limit(5000));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ profile, birthday: own.data, messages }, null, 2)], { type: "application/json" }));
+  a.download = "baatcheet-data.json"; a.click(); note("Your data file is downloaded.");
+};
+$("terms").onclick = () => $("rok").closest("dialog").showModal();
+$("logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
 $("form").onsubmit = async e => {
   e.preventDefault();
   const typed = $("text").value.trim();
@@ -771,7 +879,7 @@ async function drawer() {
   const go = (label, action) => { const b = el("button", label, "field"); b.type = "button"; b.onclick = () => { $("drawer").close(); action(); }; return b; };
   head.onclick = () => { $("drawer").close(); openProfile(); };
   const paint = () => $("drawer").replaceChildren(head, el("small", "Looking for"), ...lookingFor(paint), document.createElement("hr"),
-    go("👤 Edit Profile", openProfile), go("🚫 Blocked Users", showBlocked), go("⚙ Settings", () => { note(""); $("showseen").checked = load("showseen", true); show("settings"); }));
+    go("👤 Edit Profile", openProfile), go("🚫 Blocked Users", showBlocked), go("⚙ Settings", () => { note(""); openSettings(); }));
   paint();
   if (!$("drawer").open) $("drawer").showModal();
 }
@@ -796,8 +904,6 @@ $("burger").onclick = drawer;
 $("drawer").onclick = e => { const r = $("drawer").getBoundingClientRect(); if (e.clientX > r.right) $("drawer").close(); };
 $("pdone").onclick = () => { note(""); home(); };
 $("stback").onclick = $("blback").onclick = () => { note(""); home(); };
-$("reload").onclick = home;
-$("logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
 const openRules = () => { $("rules").showModal(); $("privacy").open = false; $("rbody").scrollTop = 0; };
 $("pinfo").onclick = openRules;
 document.querySelectorAll(".rlink").forEach(x => x.onclick = openRules);
