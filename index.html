@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BaatCheet: English, profile view, 01-01-2027 -->
+<!-- BaatCheet: English, login page, 02-01-2027 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -66,6 +66,17 @@ body.inchat #chat{height:calc(100dvh - 64px)}
 #vcount{text-align:center;opacity:.65}#vinfo{display:flex;flex-direction:column;gap:10px}
 #vinfo .group{padding:12px 16px}#vinfo .group small{padding:0}#vinfo p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .tap{cursor:pointer}
+body.onauth header,body.onauth main>details{display:none}
+#auth{min-height:calc(100dvh - 72px);justify-content:flex-end;text-align:center}
+#amenu{align-self:flex-end;border:0;background:none;font-size:22px}
+#hero{margin:auto 0}#hero img{width:72px;height:72px;border-radius:20px}#hero h1{font-size:34px}#hero p{margin:0;opacity:.8}
+.agree,.foot{opacity:.75}.agree .rlink{display:inline;min-height:0;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline}
+.pill{position:relative;border-radius:30px;min-height:52px;font-weight:600}.pill b{position:absolute;left:20px}
+#emailbox{display:flex;flex-direction:column;gap:10px}#emailbox[hidden],#google[hidden],#wait[hidden]{display:none}
+#wait{position:fixed;inset:0;z-index:9;background:#0007;display:flex;align-items:center;justify-content:center}
+#wait div{display:flex;gap:14px;align-items:center;background:var(--card);padding:18px 24px;border-radius:20px}
+#wait i{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
 .react{display:block;font-size:15px}.tick{font-size:12px;margin-left:4px;opacity:.55;letter-spacing:-3px}.tick.seen{opacity:1;color:#2196f3;font-weight:700}.day{align-self:center;font-size:12px;background:var(--card);border-radius:8px;padding:2px 10px}
 #emojis{display:flex;flex-wrap:wrap;gap:4px}#emojis[hidden]{display:none}#emojis button,.reacts button{font-size:22px;padding:4px 8px}
 #menu{width:100%}#menu>button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0}
@@ -93,13 +104,21 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
 <header><img src="icon-192.png" alt=""><h1>BaatCheet</h1></header>
 <p id="note" role="status"></p>
 <section id="auth" hidden>
-  <input id="email" type="email" placeholder="Email" aria-label="Email">
-  <input id="pass" type="password" placeholder="Password (at least 6)" aria-label="Password">
-  <button class="p" id="login">Login</button>
-  <button id="signup">Create new account</button>
-  <button type="button" class="rlink">Rules and privacy</button>
-  <small>Remember your password. "Forgot password" is not available yet.</small>
+  <button id="amenu" aria-label="Menu">⋮</button>
+  <div id="hero"><img src="icon-192.png" alt=""><h1>BaatCheet</h1><p>Chat, learn languages<br>and meet new friends.</p></div>
+  <small class="agree">By continuing, you confirm you are 18 or older, agree not to share inappropriate content and accept our <button type="button" class="rlink">Privacy Policy &amp; Terms of Use</button>.</small>
+  <button class="pill" id="google" hidden><b>G</b><span>Continue with Google</span></button>
+  <button class="pill" id="useemail"><b>✉</b><span>Continue with Email</span></button>
+  <div id="emailbox" hidden>
+    <input id="email" type="email" placeholder="Email" aria-label="Email" autocomplete="email">
+    <input id="pass" type="password" placeholder="Password (at least 6)" aria-label="Password">
+    <button class="p pill" id="login">Login</button>
+    <button class="pill" id="signup">Create new account</button>
+    <small>Remember your password. "Forgot password" is not available yet.</small>
+  </div>
+  <small class="foot">Your email is never shown to other users.</small>
 </section>
+<div id="wait" role="status" hidden><div><i></i>Please wait…</div></div>
 <section id="setup" hidden>
   <input id="name" maxlength="40" placeholder="Your name" aria-label="Your name">
   <select id="knows" aria-label="Language"><option value="hi">I know Hindi, learning English</option><option value="en">I know English, learning Hindi</option></select>
@@ -189,7 +208,7 @@ const db = supabase.createClient("https://rzezstkxyqklswmpiuxw.supabase.co", "sb
 const $ = id => document.getElementById(id);
 let me, other, seen = new Set(), channel;
 const note = t => $("note").textContent = t || "";
-const show = id => { ["auth","setup","home","find","profile","settings","blocked","person","chat"].forEach(s => $(s).hidden = s !== id); document.body.classList.toggle("inchat", id === "chat"); };
+const show = id => { ["auth","setup","home","find","profile","settings","blocked","person","chat"].forEach(s => $(s).hidden = s !== id); document.body.classList.toggle("inchat", id === "chat"); document.body.classList.toggle("onauth", id === "auth"); };
 const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
 const check = r => { if (r.error) { note("Error: " + r.error.message); throw r.error; } return r.data; };
 
@@ -530,6 +549,35 @@ $("fall").onclick = () => filter(false);
 $("funread").onclick = () => filter(true);
 $("fab").onclick = () => { note(""); find(); };
 $("fback").onclick = () => { note(""); home(); };
+async function busy(work) {
+  note(""); $("wait").hidden = false;
+  try { await work(); } catch (e) { if (!$("note").textContent) note("Error: " + e.message); }
+  finally { $("wait").hidden = true; }
+}
+const credentials = () => ({ email: $("email").value.trim(), password: $("pass").value });
+$("signup").onclick = () => busy(async () => {
+  const d = check(await db.auth.signUp({ ...credentials(), options: { emailRedirectTo: location.origin + location.pathname } }));
+  if (!d.session) return note("Check your email for the confirmation link.");
+  await start();
+});
+$("login").onclick = () => busy(async () => {
+  check(await db.auth.signInWithPassword(credentials()));
+  await start();
+});
+$("save").onclick = () => busy(async () => {
+  if (!$("name").value.trim() || !$("adult").checked) return note("Enter your name and tick the 18+ box.");
+  check(await db.from("profiles").insert({ id: me, name: $("name").value.trim(), knows: $("knows").value, adult: true }));
+  await start();
+});
+$("google").onclick = () => busy(async () => {
+  check(await db.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } } }));
+});
+$("useemail").onclick = () => { $("emailbox").hidden = !$("emailbox").hidden; };
+$("amenu").onclick = () => menu([["Rules and privacy", () => $("rok").closest("dialog").showModal()], ["Close", () => {}]]);
+// Google button sirf tab dikhta hai jab Supabase mein Google chalu ho
+fetch("https://rzezstkxyqklswmpiuxw.supabase.co/auth/v1/settings", { headers: { apikey: "sb_publishable_rQgpnH-ilNwSEdqPf73egw_PIyPnDJc" } })
+  .then(r => r.json()).then(x => { $("google").hidden = !(x.external && x.external.google); }).catch(() => {});
+window.addEventListener("pageshow", () => { $("wait").hidden = true; });
 $("form").onsubmit = async e => {
   e.preventDefault();
   const typed = $("text").value.trim();
