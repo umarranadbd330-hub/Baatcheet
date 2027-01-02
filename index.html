@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BaatCheet: English, ice breaker, disappearing, voice to text, feedback, 02-01-2027 -->
+<!-- BaatCheet: English, ice breaker, disappearing, voice to text, feedback, show/change password, 02-01-2027 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -74,6 +74,7 @@ body.onauth header,body.onauth main>details{display:none}
 .agree,.foot{opacity:.75}.agree .rlink{display:inline;min-height:0;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline}
 .pill{position:relative;border-radius:30px;min-height:52px;font-weight:600}.pill b{position:absolute;left:20px}
 #emailbox{display:flex;flex-direction:column;gap:10px}#emailbox[hidden],#wait[hidden]{display:none}
+#showrow{display:flex;gap:10px;align-items:center}#showrow input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--acc)}
 #wait{position:fixed;inset:0;z-index:9;background:#0007;display:flex;align-items:center;justify-content:center}
 #wait div{display:flex;gap:14px;align-items:center;background:var(--card);padding:18px 24px;border-radius:20px}
 #wait i{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:spin .8s linear infinite}
@@ -86,13 +87,14 @@ main{overflow-x:clip}#settings h3{font-size:13px;opacity:.65;margin:14px 0 0}
 .sw::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
 .sw:checked{background:var(--acc)}.sw:checked::after{left:24px}
 #pop{margin:auto;width:min(340px,90%);border-radius:24px}#pop h2{font-size:22px;text-align:left}
-#pop label{display:flex;gap:14px;align-items:center;padding:10px 0}#pop input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--acc)}#pop p{white-space:pre-wrap}
+#pop label{display:flex;gap:14px;align-items:center;padding:10px 0}#pop input:not([type=email],[type=password],[type=text]){width:20px;height:20px;flex:none;margin:0;accent-color:var(--acc)}#pop p{white-space:pre-wrap}
 #pop .row{justify-content:flex-end}#pop .row button{border:0;background:none;color:var(--acc);font-weight:600}
 .wpnone{background:none}
 #timerbar{text-align:center;font-size:13px;padding:4px}
 #ice{display:flex;flex-direction:column;gap:6px;padding:6px 0}#ice button{text-align:left;font-size:14px;padding:8px 12px}
 .vt{display:block;font-size:13px;padding:4px 10px;margin-top:4px}.vtext{display:block;margin-top:4px;white-space:pre-wrap}
 .stars{display:flex;justify-content:center;gap:4px}#pop .stars button{border:0;background:none;font-size:34px;padding:2px;color:var(--acc)}
+#pop>input{width:100%;box-sizing:border-box;margin:5px 0}
 #pop textarea{width:100%;box-sizing:border-box;font:inherit;border-radius:12px;padding:10px;background:none;color:inherit;border:1px solid var(--line)}
 .react{display:block;font-size:15px}.tick{font-size:12px;margin-left:4px;opacity:.55;letter-spacing:-3px}.tick.seen{opacity:1;color:#2196f3;font-weight:700}.day{align-self:center;font-size:12px;background:var(--card);border-radius:8px;padding:2px 10px}
 #emojis{display:flex;flex-wrap:wrap;gap:4px}#emojis[hidden]{display:none}#emojis button,.reacts button{font-size:22px;padding:4px 8px}
@@ -130,8 +132,10 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
   <div id="emailbox" hidden>
     <input id="email" type="email" placeholder="Email" aria-label="Email" autocomplete="email">
     <input id="pass" type="password" placeholder="Password (at least 6)" aria-label="Password">
+    <label id="showrow"><input type="checkbox" id="showpass"> Show password</label>
     <button class="p pill" id="login">Login</button>
     <button class="pill" id="signup">Create new account</button>
+    <button type="button" class="pill" id="chpass">Change password</button>
     <small>Remember your password. "Forgot password" is not available yet.</small>
   </div>
   <small class="foot">Your email is never shown to other users. We never post anything to your Facebook or Google account.</small>
@@ -608,6 +612,27 @@ $("login").onclick = () => busy(async () => {
   check(await db.auth.signInWithPassword(credentials()));
   await start();
 });
+$("showpass").onchange = () => $("pass").type = $("showpass").checked ? "text" : "password";
+function passwordForm(email, message) {
+  const field = (type, label, value = "") => { const i = document.createElement("input"); i.type = type; i.placeholder = label; i.setAttribute("aria-label", label); i.value = value; return i; };
+  const mail = field("email", "Email", email), old = field("password", "Current password"), fresh = field("password", "New password (at least 6)");
+  mail.id = "cpmail"; old.id = "cpold"; fresh.id = "cpnew";
+  const box = field("checkbox", "Show passwords"), row = el("label", "");
+  box.onchange = () => old.type = fresh.type = box.checked ? "text" : "password";
+  row.append(box, el("span", "Show passwords"));
+  pop("Change password", [...(message ? [el("p", message)] : []), mail, old, fresh, row], () => {
+    if (!mail.value.trim() || !old.value) return passwordForm(mail.value, "Please enter your email and current password.");
+    if (fresh.value.length < 6) return passwordForm(mail.value, "New password must be at least 6 characters.");
+    busy(async () => {
+      const signin = await db.auth.signInWithPassword({ email: mail.value.trim(), password: old.value });
+      if (signin.error) return passwordForm(mail.value, "Could not sign in: " + signin.error.message);
+      const change = await db.auth.updateUser({ password: fresh.value });
+      if (change.error) return passwordForm(mail.value, "Password was not changed: " + change.error.message);
+      $("pass").value = ""; await start(); note("Password changed ✅");
+    });
+  });
+}
+$("chpass").onclick = () => passwordForm($("email").value.trim());
 $("save").onclick = () => busy(async () => {
   if (!$("name").value.trim() || !$("adult").checked) return note("Enter your name and tick the 18+ box.");
   check(await db.from("profiles").insert({ id: me, name: $("name").value.trim(), knows: $("knows").value, adult: true }));
