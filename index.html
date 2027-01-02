@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BaatCheet: English, ice breaker, disappearing, voice to text, feedback, show/change password, 02-01-2027 -->
+<!-- BaatCheet: English, ice breaker, disappearing, voice to text, feedback, admin reports and ban, 02-01-2027 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -73,6 +73,7 @@ body.onauth header,body.onauth main>details{display:none}
 #hero{margin:auto 0}#hero img{width:72px;height:72px;border-radius:20px}#hero h1{font-size:34px}#hero p{margin:0;opacity:.8}
 .agree,.foot{opacity:.75}.agree .rlink{display:inline;min-height:0;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline}
 .pill{position:relative;border-radius:30px;min-height:52px;font-weight:600}.pill b{position:absolute;left:20px}
+#facebook[hidden],#google[hidden]{display:none}
 #emailbox{display:flex;flex-direction:column;gap:10px}#emailbox[hidden],#wait[hidden]{display:none}
 #showrow{display:flex;gap:10px;align-items:center}#showrow input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--acc)}
 #wait{position:fixed;inset:0;z-index:9;background:#0007;display:flex;align-items:center;justify-content:center}
@@ -95,6 +96,7 @@ main{overflow-x:clip}#settings h3{font-size:13px;opacity:.65;margin:14px 0 0}
 .vt{display:block;font-size:13px;padding:4px 10px;margin-top:4px}.vtext{display:block;margin-top:4px;white-space:pre-wrap}
 .stars{display:flex;justify-content:center;gap:4px}#pop .stars button{border:0;background:none;font-size:34px;padding:2px;color:var(--acc)}
 #pop>input{width:100%;box-sizing:border-box;margin:5px 0}
+.report{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid var(--line)}.report p{margin:0}
 #pop textarea{width:100%;box-sizing:border-box;font:inherit;border-radius:12px;padding:10px;background:none;color:inherit;border:1px solid var(--line)}
 .react{display:block;font-size:15px}.tick{font-size:12px;margin-left:4px;opacity:.55;letter-spacing:-3px}.tick.seen{opacity:1;color:#2196f3;font-weight:700}.day{align-self:center;font-size:12px;background:var(--card);border-radius:8px;padding:2px 10px}
 #emojis{display:flex;flex-wrap:wrap;gap:4px}#emojis[hidden]{display:none}#emojis button,.reacts button{font-size:22px;padding:4px 8px}
@@ -138,7 +140,7 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
     <button type="button" class="pill" id="chpass">Change password</button>
     <small>Remember your password. "Forgot password" is not available yet.</small>
   </div>
-  <small class="foot">Your email is never shown to other users. We never post anything to your Facebook or Google account.</small>
+  <small class="foot">Your email is never shown to other users. We never post anything to your social accounts.</small>
 </section>
 <div id="wait" role="status" hidden><div><i></i>Please wait…</div></div>
 <section id="setup" hidden>
@@ -212,7 +214,7 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
     <ul><li>Anything that sexualises children or puts them in danger</li><li>Hate speech, bullying, harassment, threats or violence</li></ul>
     <h3>Profile and chats</h3>
     <ul><li>Posting another person's photos or posing as someone else</li><li>Rude or unsuitable nicknames</li><li>Giving out phone numbers or social media accounts</li><li>Selling content or asking other users for money</li></ul>
-    <details id="privacy"><summary>Privacy information</summary><p>We store your email, name, username, bio, interests, gender, birthday, country, intent, city, language, photos, messages, voice messages, last seen, message read times and your chat feedback on Supabase so the app can work. Signed-in users can see your name, username, bio, interests, gender, age, intent, country, city and photos. Only you can see your birthday. The person running the app can see messages in the database. "Delete account" removes your data. Every change is saved immediately.</p></details>
+    <details id="privacy"><summary>Privacy information</summary><p>We store your email, name, username, bio, interests, gender, birthday, country, intent, city, language, photos, messages, voice messages, last seen, message read times and your chat feedback on Supabase so the app can work. Signed-in users can see your name, username, bio, interests, gender, age, intent, country, city and photos. Only you can see your birthday. The person running the app can see messages in the database. "Delete account" removes your data. Every change is saved immediately. <a href="privacy.html" target="_blank">Full Privacy Policy</a> · <a href="child-safety.html" target="_blank">Child safety standards</a> · <a href="delete-account.html" target="_blank">Delete your account</a></p></details>
   </div>
   <p class="dim" id="rfoot">If you break these rules, your account may be suspended or banned for good.</p>
   <button class="p" id="rok">Got it</button>
@@ -251,12 +253,17 @@ const show = id => { ["auth","setup","home","find","profile","settings","blocked
 const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
 const check = r => { if (r.error) { note("Error: " + r.error.message); throw r.error; } return r.data; };
 
+let isAdmin = false;
 async function start() {
   const { data } = await db.auth.getSession();
   me = data.session && data.session.user.id;
   if (!me) return show("auth");
   const mine = check(await db.from("profiles").select("id").eq("id", me));
   if (!mine.length) return show("setup");
+  if ((await db.rpc("am_banned")).data === true) {
+    await db.auth.signOut(); show("auth"); return note("Your account has been banned for breaking the rules.");
+  }
+  isAdmin = (await db.rpc("is_admin")).data === true;
   listen(); watchTyping(); ping(); home();
 }
 async function signed(bucket, path) {
@@ -648,7 +655,10 @@ $("facebook").onclick = () => social("facebook", "Facebook", {});
 $("useemail").onclick = () => { $("emailbox").hidden = !$("emailbox").hidden; };
 $("amenu").onclick = () => menu([["Rules and privacy", () => $("rok").closest("dialog").showModal()], ["Close", () => {}]]);
 fetch("https://rzezstkxyqklswmpiuxw.supabase.co/auth/v1/settings", { headers: { apikey: "sb_publishable_rQgpnH-ilNwSEdqPf73egw_PIyPnDJc" } })
-  .then(r => r.json()).then(x => { providers = x.external || null; }).catch(() => {});
+  .then(r => r.json()).then(x => {
+    providers = x.external || null;
+    if (providers) for (const name of ["facebook", "google"]) $(name).hidden = !providers[name];
+  }).catch(() => {});
 window.addEventListener("pageshow", () => { $("wait").hidden = true; });
 function pop(title, body, ok) {
   const d = $("pop"), h = el("h2", title), bar = el("div", "", "row");
@@ -841,6 +851,24 @@ function feedback(partner) {
   });
 }
 
+async function adminPanel() {
+  const r = await db.rpc("admin_reports");
+  if (r.error) return note("Error: " + r.error.message);
+  const cards = (r.data || []).map(x => {
+    const card = el("div", "", "report"), ban = el("button", x.banned ? "Unban" : "Ban user", x.banned ? "" : "danger");
+    ban.type = "button";
+    ban.onclick = () => {
+      $("pop").close();
+      ask(x.banned ? "Unban " + x.reported_name + "?" : "Ban " + x.reported_name + "? They cannot send messages and others will not see them.", x.banned ? "Unban" : "Ban", async () => {
+        check(await db.rpc("admin_ban", { target: x.reported, ban: !x.banned })); await adminPanel();
+      });
+    };
+    card.append(el("strong", x.reported_name + (x.banned ? " (banned)" : "")), el("small", "Reported by " + x.reporter_name), el("p", x.reason || "No reason given"), ban);
+    return card;
+  });
+  if ($("pop").open) $("pop").close();
+  pop("Reports", cards.length ? cards : [el("p", "No reports yet.")]);
+}
 $("form").onsubmit = async e => {
   e.preventDefault();
   const typed = $("text").value.trim();
@@ -1030,7 +1058,7 @@ async function drawer() {
   const go = (label, action) => { const b = el("button", label, "field"); b.type = "button"; b.onclick = () => { $("drawer").close(); action(); }; return b; };
   head.onclick = () => { $("drawer").close(); openProfile(); };
   const paint = () => $("drawer").replaceChildren(head, el("small", "Looking for"), ...lookingFor(paint), document.createElement("hr"),
-    go("👤 Edit Profile", openProfile), go("🚫 Blocked Users", showBlocked), go("⚙ Settings", () => { note(""); openSettings(); }));
+    go("👤 Edit Profile", openProfile), go("🚫 Blocked Users", showBlocked), go("⚙ Settings", () => { note(""); openSettings(); }), ...(isAdmin ? [go("🛡 Reports (admin)", adminPanel)] : []));
   paint();
   if (!$("drawer").open) $("drawer").showModal();
 }
