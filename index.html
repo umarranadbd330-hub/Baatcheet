@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BaatCheet: English, ice breaker, disappearing, voice to text, feedback, forgot password, 02-01-2027 -->
+<!-- BaatCheet: English, ice breaker, disappearing, voice to text, feedback, chat photos, 02-01-2027 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -98,6 +98,9 @@ main{overflow-x:clip}#settings h3{font-size:13px;opacity:.65;margin:14px 0 0}
 #pop>input{width:100%;box-sizing:border-box;margin:5px 0}
 .report{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid var(--line)}.report p{margin:0}
 #pop textarea{width:100%;box-sizing:border-box;font:inherit;border-radius:12px;padding:10px;background:none;color:inherit;border:1px solid var(--line)}
+#form #emo,#form #icebtn,#form #photobtn{padding-left:9px;padding-right:9px}#form input.grow{min-width:0}
+.ph{display:block;margin-top:4px;max-width:220px}.ph img{display:block;width:100%;max-height:300px;object-fit:cover;border-radius:12px;cursor:pointer}
+#viewer{padding:0;border:0;background:#000;width:100%;height:100%;max-width:100%;max-height:100%;margin:0}#viewer img{width:100%;height:100%;object-fit:contain}
 .react{display:block;font-size:15px}.tick{font-size:12px;margin-left:4px;opacity:.55;letter-spacing:-3px}.tick.seen{opacity:1;color:#2196f3;font-weight:700}.day{align-self:center;font-size:12px;background:var(--card);border-radius:8px;padding:2px 10px}
 #emojis{display:flex;flex-wrap:wrap;gap:4px}#emojis[hidden]{display:none}#emojis button,.reacts button{font-size:22px;padding:4px 8px}
 #menu{width:100%}#menu>button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0}
@@ -204,6 +207,7 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
 </section>
 <dialog id="drawer"></dialog>
 <dialog id="pop"></dialog>
+<dialog id="viewer"><img alt="Photo"></dialog>
 <dialog id="rules" aria-labelledby="rtitle">
   <span id="grip"></span>
   <div id="rbody">
@@ -215,7 +219,7 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
     <ul><li>Anything that sexualises children or puts them in danger</li><li>Hate speech, bullying, harassment, threats or violence</li></ul>
     <h3>Profile and chats</h3>
     <ul><li>Posting another person's photos or posing as someone else</li><li>Rude or unsuitable nicknames</li><li>Giving out phone numbers or social media accounts</li><li>Selling content or asking other users for money</li></ul>
-    <details id="privacy"><summary>Privacy information</summary><p>We store your email, name, username, bio, interests, gender, birthday, country, intent, city, language, photos, messages, voice messages, last seen, message read times and your chat feedback on Supabase so the app can work. Signed-in users can see your name, username, bio, interests, gender, age, intent, country, city and photos. Only you can see your birthday. The person running the app can see messages in the database. "Delete account" removes your data. Every change is saved immediately. <a href="privacy.html" target="_blank">Full Privacy Policy</a> · <a href="child-safety.html" target="_blank">Child safety standards</a> · <a href="delete-account.html" target="_blank">Delete your account</a></p></details>
+    <details id="privacy"><summary>Privacy information</summary><p>We store your email, name, username, bio, interests, gender, birthday, country, intent, city, language, photos, messages, chat photos, voice messages, last seen, message read times and your chat feedback on Supabase so the app can work. Signed-in users can see your name, username, bio, interests, gender, age, intent, country, city and photos. Only you can see your birthday. The person running the app can see messages in the database. "Delete account" removes your data. Every change is saved immediately. <a href="privacy.html" target="_blank">Full Privacy Policy</a> · <a href="child-safety.html" target="_blank">Child safety standards</a> · <a href="delete-account.html" target="_blank">Delete your account</a></p></details>
   </div>
   <p class="dim" id="rfoot">If you break these rules, your account may be suspended or banned for good.</p>
   <button class="p" id="rok">Got it</button>
@@ -239,7 +243,7 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
   <div id="ice" hidden></div>
   <div id="replybar" class="row card" hidden><span class="grow" id="replytext"></span><button id="replyx" aria-label="Cancel reply">✕</button></div>
   <div id="emojis" hidden></div>
-  <form id="form" class="row"><button type="button" id="emo" aria-label="Emoji">☺</button><button type="button" id="icebtn" aria-label="Ice breaker">💡</button><input id="text" class="grow" maxlength="1000" placeholder="Type a message" aria-label="Message" autocomplete="off"><button type="button" id="mic" aria-label="Voice message">🎤</button><button class="p" id="send" hidden>➤</button></form>
+  <form id="form" class="row"><button type="button" id="emo" aria-label="Emoji">☺</button><button type="button" id="icebtn" aria-label="Ice breaker">💡</button><button type="button" id="photobtn" aria-label="Send photo">📷</button><input id="photofile" type="file" accept="image/*" hidden><input id="text" class="grow" maxlength="1000" placeholder="Type a message" aria-label="Message" autocomplete="off"><button type="button" id="mic" aria-label="Voice message">🎤</button><button class="p" id="send" hidden>➤</button></form>
 </section>
 <dialog id="menu"></dialog>
 
@@ -397,6 +401,7 @@ function draw(m) {
     signed("voice", m.audio_path).then(u => { if (u) a.src = u; });
     d.append(voiceText(m));
   }
+  if (m.image_path) d.append(photoBox(m));
   const mine = load("reacts", {})[m.id];
   if (mine) d.append(el("span", mine, "react"));
   let hold;
@@ -597,6 +602,42 @@ $("cmenu").onclick = () => menu([
 $("emo").onclick = () => $("emojis").hidden = !$("emojis").hidden;
 function toggleSend() { const has = !!$("text").value.trim(); $("send").hidden = !has; $("mic").hidden = has && !(rec && rec.state === "recording"); }
 $("text").oninput = () => { toggleSend(); sendTyping(!!$("text").value.trim()); };
+function photoBox(m) {
+  const box = el("span", "", "ph"), stop = e => e.stopPropagation();
+  const showPhoto = async () => {
+    const url = await signed("photos", m.image_path);
+    if (!url) return note("Could not load the photo.");
+    const img = document.createElement("img"); img.src = url; img.alt = "Photo"; img.onpointerdown = stop;
+    img.onclick = e => { e.stopPropagation(); $("viewer").firstElementChild.src = url; $("viewer").showModal(); };
+    box.replaceChildren(img);
+  };
+  if (m.sender === me) showPhoto();
+  else {
+    const b = el("button", "📷 Tap to view photo", "vt"); b.type = "button"; b.onpointerdown = stop;
+    b.onclick = e => { e.stopPropagation(); showPhoto(); };
+    box.append(b);
+  }
+  return box;
+}
+$("viewer").onclick = () => $("viewer").close();
+async function shrink(file) {
+  const bmp = await createImageBitmap(file), k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise(done => c.toBlob(done, "image/jpeg", 0.8));
+}
+$("photobtn").onclick = () => $("photofile").click();
+$("photofile").onchange = async () => {
+  const file = $("photofile").files[0], to = other; $("photofile").value = "";
+  if (!file || !to) return;
+  note("Sending photo...");
+  try {
+    const path = `${me}/${to}_${crypto.randomUUID()}.jpg`;
+    check(await db.storage.from("photos").upload(path, await shrink(file), { contentType: "image/jpeg" }));
+    const d = check(await db.from("messages").insert({ sender: me, receiver: to, body: "📷 Photo", image_path: path }).select().single());
+    note(""); if (to === other) { $("ice").hidden = true; draw(d); }
+  } catch (err) { note("Photo was not sent. " + ((err && err.message) || "")); }
+};
 $("replyx").onclick = () => setReply(null);
 $("sbtn").onclick = () => { $("q").hidden = !$("q").hidden; $("q").value = ""; listChats(); if (!$("q").hidden) $("q").focus(); };
 $("q").oninput = listChats;
@@ -1142,6 +1183,10 @@ let sure = false;
 $("del").onclick = async () => {
   if (!sure) { sure = true; $("del").textContent = "Are you sure? Tap again to erase everything"; return; }
   note("Deleting...");
+  try {
+    const mine = (await db.storage.from("photos").list(me, { limit: 1000 })).data || [];
+    if (mine.length) await db.storage.from("photos").remove(mine.map(f => me + "/" + f.name));
+  } catch (e) {}
   for (const bucket of ["voice", "avatars"]) {
     for (;;) {
       const files = check(await db.storage.from(bucket).list(me, { limit: 100 }));
