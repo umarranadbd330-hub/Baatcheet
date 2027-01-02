@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BaatCheet: English, ice breaker, disappearing, voice to text, feedback, admin reports and ban, 02-01-2027 -->
+<!-- BaatCheet: English, ice breaker, disappearing, voice to text, feedback, forgot password, 02-01-2027 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -137,8 +137,9 @@ details{margin-top:8px}summary{cursor:pointer}.danger{border-color:#c0392b}
     <label id="showrow"><input type="checkbox" id="showpass"> Show password</label>
     <button class="p pill" id="login">Login</button>
     <button class="pill" id="signup">Create new account</button>
+    <button type="button" class="pill" id="forgot">Forgot password?</button>
     <button type="button" class="pill" id="chpass">Change password</button>
-    <small>Remember your password. "Forgot password" is not available yet.</small>
+    <small>Forgot password? Enter your email and tap "Forgot password?".</small>
   </div>
   <small class="foot">Your email is never shown to other users. We never post anything to your social accounts.</small>
 </section>
@@ -640,6 +641,29 @@ function passwordForm(email, message) {
   });
 }
 $("chpass").onclick = () => passwordForm($("email").value.trim());
+$("forgot").onclick = () => {
+  const email = $("email").value.trim();
+  if (!email) return pop("Forgot password", [el("p", "Type your email in the Email box first, then tap Forgot password again.")]);
+  busy(async () => {
+    const r = await db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    pop("Forgot password", [el("p", r.error ? "Could not send the email: " + r.error.message
+      : "If an account exists for " + email + ", we have sent a link to it. Open the link to set a new password. Also check the Spam folder.")]);
+  });
+};
+function newPasswordForm(message) {
+  const input = document.createElement("input");
+  input.type = "text"; input.id = "resetpw"; input.placeholder = "New password (at least 6)"; input.setAttribute("aria-label", "New password");
+  pop("Set a new password", [...(message ? [el("p", message)] : []), input], () => {
+    if (input.value.length < 6) return newPasswordForm("New password must be at least 6 characters.");
+    busy(async () => {
+      const r = await db.auth.updateUser({ password: input.value });
+      if (r.error) return newPasswordForm("Password was not changed: " + r.error.message);
+      note("Password changed ✅");
+    });
+  });
+}
+if (db.auth.onAuthStateChange) db.auth.onAuthStateChange(event => { if (event === "PASSWORD_RECOVERY") setTimeout(() => newPasswordForm(), 0); });
+if (location.hash.includes("error_description=")) setTimeout(() => note(new URLSearchParams(location.hash.slice(1)).get("error_description")), 500);
 $("save").onclick = () => busy(async () => {
   if (!$("name").value.trim() || !$("adult").checked) return note("Enter your name and tick the 18+ box.");
   check(await db.from("profiles").insert({ id: me, name: $("name").value.trim(), knows: $("knows").value, adult: true }));
